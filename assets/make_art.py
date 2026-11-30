@@ -220,18 +220,19 @@ def write_preview(frames):
 
 
 def write_icon(frames):
-    rs = frames["earl_ok"][:26]                  # head and beanie
+    """Earl's head (beanie to chin, no mic) centered on a cream tile with the color stripe at the bottom."""
+    rs = [r[8:34] for r in frames["earl_ok"][:26]]   # head columns only: the mic is to the right
     head = to_img(rs, 1)
     size = 32
     tile = Image.new("RGBA", (size, size), (242, 230, 204, 255))
     d = ImageDraw.Draw(tile)
     for i, col in enumerate(STRIPE):
         d.rectangle([0, size - 4 + i, size, size - 4 + i], fill=col)
-    crop = head.crop((7, 0, 39, 26))
-    tile.paste(crop, (0, 2), crop)
+    tile.paste(head, ((size - head.width) // 2, 1), head)
     sizes = [16, 24, 32, 48, 64, 128, 256]
     big = tile.resize((256, 256), Image.NEAREST)
     big.save(os.path.join(HERE, "app.ico"), sizes=[(s, s) for s in sizes])
+    big.save(os.path.join(HERE, "icon_256.png"))
 
 
 def main():
