@@ -83,11 +83,14 @@
 
             <TextBlock x:Name="ErrorText" Margin="18,10,18,0" FontSize="12" Foreground="{DynamicResource PopRedBrush}" Visibility="Collapsed"/>
             <TextBlock Style="{StaticResource Hint}" Margin="18,12,18,0"
-                       Text="Sending from the program comes in a later part. For now, Copy text puts your report on the clipboard. Nothing is sent."/>
+                       Text="Send sends only the text above (and the versions, if ticked) to the program's private inbox. Nothing else: no device names, no user name, no PC name. Copy text puts it on the clipboard and sends nothing."/>
 
             <WrapPanel HorizontalAlignment="Right" Margin="18,16,18,18">
                 <Button Content="Cancel" Click="OnCancel" Style="{StaticResource GhostButton}" Margin="0,0,8,0"/>
-                <Button Content="Copy text" Click="OnCopy" Style="{StaticResource MainButton}"/>
+                <Button Content="Copy text" Click="OnCopy" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
+                        ToolTip="Puts the text on the clipboard. Nothing is sent."/>
+                <Button x:Name="SendButton" Content="Send" Click="OnSend" Style="{StaticResource MainButton}"
+                        ToolTip="Sends the text above to the program's private inbox (internet needed)."/>
             </WrapPanel>
         </StackPanel>
     </Border>

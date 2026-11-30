@@ -1,0 +1,108 @@
+namespace Tmtys.Core.Audio;
+
+/// <summary>
+/// A small change that the user starts with one click. <see cref="FixRunner"/> saves the old value first,
+/// so every change can be undone. OpenPage only opens a Windows settings page (it changes nothing).
+/// </summary>
+public abstract record Fix(string Button)
+{
+    public sealed record UseDevice(string DeviceId, Flow Flow, string DeviceName, bool ChatOnly = false)
+        : Fix(ChatOnly ? "Use it for chat too" : "Use this one");
+    public sealed record Unmute(string DeviceId, string DeviceName) : Fix("Unmute");
+    public sealed record SetVolume(string DeviceId, string DeviceName, float Volume) : Fix($"Set volume to {Percent(Volume)}");
+    public sealed record UnmuteApp(int ProcessId, string AppName) : Fix("Unmute this app");
+    public sealed record SetAppVolume(int ProcessId, string AppName, float Volume) : Fix($"Set app volume to {Percent(Volume)}");
+    public sealed record OpenPage(string Target, string Label) : Fix(Label);
+
+    public static string Percent(float v) => $"{Math.Round(v * 100)}%";
+}
+
+/// <summary>What was done, in plain words, and how to put it back.</summary>
+public sealed record UndoEntry(string Done, string UndoText, Action Undo);
+
+/// <summary>Runs fixes and keeps the undo list (newest first).</summary>
+public sealed class FixRunner
+{
+    private static readonly DeviceRole[] AllRoles = { DeviceRole.Console, DeviceRole.Multimedia, DeviceRole.Communications };
+    private readonly IAudioSystem _audio;
+    private readonly Stack<UndoEntry> _undo = new();
+
+    public FixRunner(IAudioSystem audio) => _audio = audio;
+
+    public UndoEntry? LastChange => _undo.Count > 0 ? _undo.Peek() : null;
+    public int UndoCount => _undo.Count;
+
+    /// <summary>Applies the fix and returns what changed, or null for OpenPage (nothing changed).</summary>
+    public UndoEntry? Apply(Fix fix)
+    {
+        UndoEntry? entry = fix switch
+        {
+            Fix.UseDevice f => UseDevice(f),
+            Fix.Unmute f => Mute(f.DeviceId, f.DeviceName),
+            Fix.SetVolume f => Volume(f),
+            Fix.UnmuteApp f => AppMute(f),
+            Fix.SetAppVolume f => AppVolume(f),
+            Fix.OpenPage => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(fix)),
+        };
+        if (entry != null) _undo.Push(entry);
+        return entry;
+    }
+
+    /// <summary>Puts the newest change back. Returns it, or null when there is nothing to undo.</summary>
+    public UndoEntry? UndoLast()
+    {
+        if (_undo.Count == 0) return null;
+        var entry = _undo.Pop();
+        entry.Undo();
+        return entry;
+    }
+
+    private UndoEntry UseDevice(Fix.UseDevice f)
+    {
+        var roles = f.ChatOnly ? new[] { DeviceRole.Communications } : AllRoles;
+        var old = roles.ToDictionary(r => r, r => _audio.GetDefaultId(f.Flow, r));
+        _audio.SetDefault(f.DeviceId, roles);
+        var kind = f.Flow == Flow.Input ? "mic" : "speaker or headset";
+        return new UndoEntry(
+            f.ChatOnly ? $"Chat apps now use \"{f.DeviceName}\"." : $"Windows now uses \"{f.DeviceName}\" as your {kind}.",
+            $"Windows uses your old {kind} again.",
+            () =>
+            {
+                foreach (var (role, id) in old)
+                    if (id != null) _audio.SetDefault(id, new[] { role });
+            });
+    }
+
+    private UndoEntry Mute(string id, string name)
+    {
+        var before = _audio.Read().Devices.FirstOrDefault(d => d.Id == id)?.Muted ?? true;
+        _audio.SetMuted(id, false);
+        return new UndoEntry($"\"{name}\" is not muted now.", $"\"{name}\" is muted again.", () => _audio.SetMuted(id, before));
+    }
+
+    private UndoEntry Volume(Fix.SetVolume f)
+    {
+        var before = _audio.Read().Devices.FirstOrDefault(d => d.Id == f.DeviceId)?.Volume;
+        _audio.SetVolume(f.DeviceId, f.Volume);
+        return new UndoEntry($"The volume of \"{f.DeviceName}\" is now {Fix.Percent(f.Volume)}.",
+            before is { } b ? $"The volume of \"{f.DeviceName}\" is {Fix.Percent(b)} again." : "Nothing to put back.",
+            () => { if (before is { } b) _audio.SetVolume(f.DeviceId, b); });
+    }
+
+    private UndoEntry AppMute(Fix.UnmuteApp f)
+    {
+        var before = _audio.Read().Apps.FirstOrDefault(a => a.ProcessId == f.ProcessId)?.Muted ?? true;
+        _audio.SetAppMuted(f.ProcessId, false);
+        return new UndoEntry($"\"{f.AppName}\" is not muted now.", $"\"{f.AppName}\" is muted again.", () => _audio.SetAppMuted(f.ProcessId, before));
+    }
+
+    private UndoEntry AppVolume(Fix.SetAppVolume f)
+    {
+        var before = _audio.Read().Apps.FirstOrDefault(a => a.ProcessId == f.ProcessId)?.Volume;
+        _audio.SetAppVolume(f.ProcessId, f.Volume);
+        return new UndoEntry($"The volume of \"{f.AppName}\" is now {Fix.Percent(f.Volume)}.",
+            before is { } b ? $"The volume of \"{f.AppName}\" is {Fix.Percent(b)} again." : "Nothing to put back.",
+            () => { if (before is { } b) _audio.SetAppVolume(f.ProcessId, b); });
+    }
+}

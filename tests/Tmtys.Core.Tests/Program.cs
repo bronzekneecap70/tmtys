@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Tmtys.Core;
+using Tmtys.Core.Audio;
 
 var tests = typeof(Tests).GetMethods(BindingFlags.Public | BindingFlags.Static);
 var failed = 0;
@@ -98,5 +99,209 @@ static class Tests
             Check(!s.DarkMode && s.ShowEarl, "defaults");
         }
         finally { File.Delete(path); }
+    }
+
+    // ---------- Audio checks (fake Windows sound) ----------
+
+    static AudioDevice Mic(string id = "mic", bool def = true, bool muted = false, float vol = 0.7f, string name = "USB Mic", DeviceState st = DeviceState.Ready, bool chat = true) =>
+        new(id, name, Flow.Input, st, FormFactor.Microphone, def, chat, vol, muted);
+    static AudioDevice Spk(string id = "spk", bool def = true, bool muted = false, float vol = 0.6f, string name = "Speakers", FormFactor ff = FormFactor.Speakers, bool chat = true) =>
+        new(id, name, Flow.Output, DeviceState.Ready, ff, def, chat, vol, muted);
+    static AudioSnapshot Snap(params AudioDevice[] d) => new(d, Array.Empty<AppSound>(), MicPrivacy.Allowed);
+
+    static bool Has(IReadOnlyList<Finding> f, FindingLevel level, string titlePart) =>
+        f.Any(x => x.Level == level && x.Title.Contains(titlePart, StringComparison.OrdinalIgnoreCase));
+
+    public static void MutedMicIsFoundAndFixable()
+    {
+        var f = Diagnose.Run(Problem.NobodyHearsMe, Snap(Mic(muted: true), Spk()));
+        Check(f[0].Level == FindingLevel.Problem && f[0].Fix is Fix.Unmute, "muted mic first, with Unmute");
+    }
+
+    public static void BlockedPrivacyOpensThePrivacyPage()
+    {
+        var s = Snap(Mic(), Spk()) with { MicPrivacy = MicPrivacy.Blocked };
+        var f = Diagnose.Run(Problem.NobodyHearsMe, s);
+        Check(f.Any(x => x.Level == FindingLevel.Problem && x.Fix is Fix.OpenPage { Target: Diagnose.PrivacyPage }), "privacy page");
+    }
+
+    public static void NoMicSaysTurnedOffOrUnplugged()
+    {
+        Check(Has(Diagnose.Run(Problem.NobodyHearsMe, Snap(Mic(def: false, st: DeviceState.TurnedOff), Spk())), FindingLevel.Problem, "turned off"), "turned off");
+        Check(Has(Diagnose.Run(Problem.NobodyHearsMe, Snap(Mic(def: false, st: DeviceState.Unplugged), Spk())), FindingLevel.Problem, "unplugged"), "unplugged");
+        Check(Has(Diagnose.Run(Problem.NobodyHearsMe, Snap(Spk())), FindingLevel.Problem, "finds no mic"), "no mic");
+    }
+
+    public static void StereoMixAsMicIsAProblemWithARealMicFix()
+    {
+        var f = Diagnose.Run(Problem.FriendsHearMyGame, Snap(Mic(name: "Stereo Mix"), Mic(id: "real", def: false, chat: false, name: "Headset Mic"), Spk(ff: FormFactor.Headset, name: "Headset")));
+        var loop = f.First(x => x.Title.Contains("Stereo Mix"));
+        Check(loop.Level == FindingLevel.Problem && loop.Fix is Fix.UseDevice { DeviceId: "real" }, "use the real mic");
+        Check(Has(f, FindingLevel.Ok, "headphones"), "headset is OK for echo");
+    }
+
+    public static void SpeakersNearMicGiveEcho()
+    {
+        Check(Has(Diagnose.Run(Problem.Echo, Snap(Mic(), Spk())), FindingLevel.Problem, "can hear your speakers"), "speakers echo");
+        Check(!Has(Diagnose.Run(Problem.Echo, Snap(Mic(), Spk(name: "Headphones (USB)", ff: FormFactor.Unknown))), FindingLevel.Problem, "can hear"), "headphones by name");
+    }
+
+    public static void MutedAppIsFoundInIHearNothing()
+    {
+        var s = Snap(Mic(), Spk()) with { Apps = new[] { new AppSound(42, "Game", 1f, true, false), new AppSound(7, "System sounds", 0f, true, true) } };
+        var f = Diagnose.Run(Problem.IHearNothing, s);
+        Check(f.Count(x => x.Fix is Fix.UnmuteApp) == 1, "one app fix (system sounds are skipped)");
+    }
+
+    public static void ChatDeviceDifferentIsFound()
+    {
+        var f = Diagnose.Run(Problem.NobodyHearsMe, Snap(Mic(chat: false), Mic(id: "web", def: false, name: "Webcam Mic"), Spk()));
+        Check(f.Any(x => x.Fix is Fix.UseDevice { ChatOnly: true, DeviceId: "mic" }), "use for chat too");
+    }
+
+    public static void AllGoodHasNoProblems()
+    {
+        var s = Snap(Mic(), Spk(ff: FormFactor.Headset, name: "Headset"));
+        foreach (var p in Enum.GetValues<Problem>())
+            Check(!Diagnose.Run(p, s).Any(x => x.Level == FindingLevel.Problem), $"{p}: no problem on a good setup");
+    }
+
+    public static void ProblemsComeFirst()
+    {
+        var f = Diagnose.Run(Problem.IHearNothing, Snap(Mic(), Spk(vol: 0f)));
+        Check(f[0].Level == FindingLevel.Problem && f[0].Fix is Fix.SetVolume, "zero volume first");
+        var levels = f.Select(x => (int)x.Level switch { 1 => 0, 2 => 1, _ => 2 }).ToList();
+        Check(levels.SequenceEqual(levels.OrderBy(x => x)), "sorted");
+    }
+
+    public static void EveryProblemHasAName() => Check(Enum.GetValues<Problem>().All(Diagnose.Names.ContainsKey), "names");
+
+    sealed class FakeAudio : IAudioSystem
+    {
+        public List<AudioDevice> Devices = new();
+        public List<AppSound> Apps = new();
+        public Dictionary<(Flow, DeviceRole), string?> Defaults = new();
+        public AudioSnapshot Read() => new(Devices.ToList(), Apps.ToList(), MicPrivacy.Allowed);
+        public void SetDefault(string id, IReadOnlyCollection<DeviceRole> roles)
+        {
+            var flow = Devices.First(d => d.Id == id).Flow;
+            foreach (var r in roles) Defaults[(flow, r)] = id;
+        }
+        public void SetVolume(string id, float v) => Devices = Devices.Select(d => d.Id == id ? d with { Volume = v } : d).ToList();
+        public void SetMuted(string id, bool m) => Devices = Devices.Select(d => d.Id == id ? d with { Muted = m } : d).ToList();
+        public void SetAppVolume(int pid, float v) => Apps = Apps.Select(a => a.ProcessId == pid ? a with { Volume = v } : a).ToList();
+        public void SetAppMuted(int pid, bool m) => Apps = Apps.Select(a => a.ProcessId == pid ? a with { Muted = m } : a).ToList();
+        public string? GetDefaultId(Flow f, DeviceRole r) => Defaults.TryGetValue((f, r), out var id) ? id : null;
+    }
+
+    public static void UseThisOneCanBeUndone()
+    {
+        var a = new FakeAudio { Devices = { Mic("a"), Mic("b", def: false) } };
+        foreach (var r in Enum.GetValues<DeviceRole>()) a.Defaults[(Flow.Input, r)] = "a";
+        var run = new FixRunner(a);
+        var done = run.Apply(new Fix.UseDevice("b", Flow.Input, "B"));
+        Check(done != null && Enum.GetValues<DeviceRole>().All(r => a.Defaults[(Flow.Input, r)] == "b"), "all three jobs use b");
+        run.UndoLast();
+        Check(Enum.GetValues<DeviceRole>().All(r => a.Defaults[(Flow.Input, r)] == "a"), "undo puts a back");
+        Check(run.UndoCount == 0 && run.UndoLast() == null, "nothing left");
+    }
+
+    public static void ChatOnlyChangesOnlyChat()
+    {
+        var a = new FakeAudio { Devices = { Mic("a"), Mic("b", def: false) } };
+        foreach (var r in Enum.GetValues<DeviceRole>()) a.Defaults[(Flow.Input, r)] = "a";
+        new FixRunner(a).Apply(new Fix.UseDevice("b", Flow.Input, "B", ChatOnly: true));
+        Check(a.Defaults[(Flow.Input, DeviceRole.Communications)] == "b" && a.Defaults[(Flow.Input, DeviceRole.Console)] == "a", "chat only");
+    }
+
+    public static void VolumeAndMuteFixesUndo()
+    {
+        var a = new FakeAudio { Devices = { Spk(vol: 0.02f, muted: true) }, Apps = { new AppSound(5, "Game", 0.01f, true, false) } };
+        var run = new FixRunner(a);
+        run.Apply(new Fix.Unmute("spk", "Speakers"));
+        run.Apply(new Fix.SetVolume("spk", "Speakers", 0.5f));
+        run.Apply(new Fix.UnmuteApp(5, "Game"));
+        run.Apply(new Fix.SetAppVolume(5, "Game", 1f));
+        Check(a.Devices[0].Muted == false && a.Devices[0].Volume == 0.5f && !a.Apps[0].Muted && a.Apps[0].Volume == 1f, "applied");
+        while (run.UndoLast() != null) { }
+        Check(a.Devices[0].Muted == true && a.Devices[0].Volume == 0.02f && a.Apps[0].Muted && a.Apps[0].Volume == 0.01f, "all undone");
+    }
+
+    public static void OpenPageChangesNothing()
+    {
+        var run = new FixRunner(new FakeAudio());
+        Check(run.Apply(new Fix.OpenPage("x", "y")) == null && run.UndoCount == 0, "no undo entry");
+    }
+
+    // ---------- Signal and mic level ----------
+
+    public static void LevelBar()
+    {
+        Check(Signal.Segments(0, 18) == 0, "silence");
+        Check(Signal.Segments(1, 18) == 18, "full");
+        Check(Signal.Segments(0.001, 18) == 0, "-60 dB");
+        var mid = Signal.Segments(0.0316, 18); // -30 dB
+        Check(mid == 9, $"-30 dB is half, got {mid}");
+    }
+
+    public static void ToneGoesToOneSide()
+    {
+        var left = Signal.Tone(48000, 2, 0, 0.1);
+        Check(left.Length == 9600, "length");
+        Check(left.Where((_, i) => i % 2 == 1).All(v => v == 0), "right is silent");
+        Check(left.Where((_, i) => i % 2 == 0).Max() > 0.25f, "left plays");
+        Check(left[0] == 0 && Math.Abs(left[^2]) < 0.05, "fades in and out");
+    }
+
+    static LevelStats Noise(double rms) => new(rms * 1.5, rms, 0);
+
+    public static void MicLevelVerdicts()
+    {
+        var quietRoom = Noise(0.0005);
+        Check(MicLevel.Judge(quietRoom, new LevelStats(0.4, 0.08, 0)) == MicVerdict.Good, "good");
+        Check(MicLevel.Judge(quietRoom, new LevelStats(0.02, 0.004, 0)) == MicVerdict.TooQuiet, "too quiet");
+        Check(MicLevel.Judge(quietRoom, new LevelStats(1.0, 0.3, 0.02)) == MicVerdict.TooLoud, "too loud");
+        Check(MicLevel.Judge(Noise(0.03), new LevelStats(0.3, 0.06, 0)) == MicVerdict.TooNoisy, "noisy");
+        Check(MicLevel.SuggestedVolume(MicVerdict.TooQuiet, 0.5f) is > 0.5f, "louder");
+        Check(MicLevel.SuggestedVolume(MicVerdict.TooLoud, 0.9f) is < 0.9f, "softer");
+        Check(MicLevel.SuggestedVolume(MicVerdict.Good, 0.5f) == null, "no change");
+    }
+
+    public static void LevelStatsFromSamples()
+    {
+        var s = LevelStats.From(new float[] { 0.5f, -0.5f, 1f, 0f });
+        Check(Math.Abs(s.Peak - 1) < 1e-9 && Math.Abs(s.ClippedFraction - 0.25) < 1e-9, "peak and clipping");
+    }
+
+    public static void LoopbackAndEarsByName()
+    {
+        Check(Mic(name: "Stereo Mix (Realtek Audio)").IsLoopback, "stereo mix");
+        Check(!Mic(name: "Microphone (USB)").IsLoopback, "real mic");
+        Check(Spk(name: "Speakers", ff: FormFactor.Headphones).IsOnEars, "form factor");
+    }
+
+    // ---------- Reports ----------
+
+    static string Json(object o) => System.Text.Json.JsonSerializer.Serialize(o);
+
+    public static void ReportsCarryTheAppNameAndOnlyTheText()
+    {
+        var (path, body) = Reports.Bug("No beep", "The left side is silent.", "0.2.0");
+        var json = Json(body);
+        Check(path == "/report" && json.Contains("TMTYS") && json.Contains("Take Me To Your Speaker 0.2.0") && json.Contains("left side"), "bug body");
+        var (ipath, ibody) = Reports.Feature("Bass boost", "Please add a bass boost.", "0.2.0");
+        var ijson = Json(ibody);
+        Check(ipath == "/idea" && ijson.Contains("TMTYS: Bass boost") && ijson.Contains("tmtys 0.2.0"), "idea body");
+        Check(!json.Contains(Environment.UserName) || Environment.UserName.Length < 3, "no user name");
+        Check(!json.Contains(Environment.MachineName), "no PC name");
+    }
+
+    public static void ReportsNeedEnoughText()
+    {
+        Check(Reports.Problem("ab", "long enough text") != null, "short title");
+        Check(Reports.Problem("Title", "short") != null, "short text");
+        Check(Reports.Problem("Title", "long enough text") == null, "ok");
+        Check(Reports.Clean("a\u0001b", 10) == "ab", "control characters removed");
+        Check(Reports.Clean(new string('x', 200), 80).Length == 80, "cut to max");
     }
 }

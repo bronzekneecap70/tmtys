@@ -9,6 +9,18 @@ Not released yet.
   after you click, and each one has an Undo button.
 - Never installs drivers, never changes sound effects or Windows settings that are not about the fix you clicked.
 - Sends nothing by itself. Your mic sound stays on this PC; the test recording is never saved.
+  "Report a bug" and "Request a feature" send only the text you see, and only when you click Send.
+
+## What it does
+
+- **My devices**: your mics, speakers and headsets, which one Windows uses, "Use this one", "Unmute".
+- **Mic test**: live level bar, record 5 seconds and hear it back, and the Mic level helper.
+- **Speaker test**: a beep on the left, then on the right.
+- **Fix my problem**: Nobody hears me, I hear nothing, Too quiet, Echo, Friends hear my game.
+- **App volumes**: the volume of each app that plays sound now.
+- Every change has an Undo button at the bottom.
+
+Uses NAudio (MIT license) for Windows sound.
 
 ## Build (Windows, .NET 8 SDK)
 

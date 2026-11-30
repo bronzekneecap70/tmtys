@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Tmtys.Core;
+using Tmtys.Core.Audio;
+using Tmtys.App.Views;
 
 namespace Tmtys.App;
 
@@ -22,6 +24,12 @@ public partial class MainWindow : Window
             if (_settingsDark != null) _settingsDark.IsChecked = App.Settings.DarkMode;
         };
         SourceInitialized += (_, _) => App.SetDarkTitleBar(this, App.Settings.DarkMode);
+        Shell.Owner = this;
+        Shell.Say = text => { if (Corner.IsVisible) Corner.Say(text); };
+        Shell.UndoChanged += UpdateUndo;
+        Closed += (_, _) => Shell.Stop();
+        Shell.Start();
+        UpdateUndo();
         BuildNav();
     }
 
@@ -60,28 +68,26 @@ public partial class MainWindow : Window
     {
         PageTitle.Text = page.Name;
         PageSpace.Text = page.SpaceTitle;
-        PageBody.Content = page.Name == "Settings" ? BuildSettings() : BuildPlaceholder(page);
+        PageBody.Content = page.Name switch
+        {
+            "My devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and headsets", () => new DevicesView(Flow.Output))),
+            "Mic test" => Ui.Tabs(("Level and recording", () => new MicTestView(helper: false)), ("Mic level helper", () => new MicTestView(helper: true))),
+            "Speaker test" => Ui.Tabs(("Left and right", () => new SpeakerTestView())),
+            "Fix my problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
+            "App volumes" => Ui.Tabs(("Now playing", () => new AppVolumesView())),
+            _ => BuildSettings(),
+        };
         if (sayHello && Corner.IsVisible) Corner.Say(EarlQuotes.ForTab(page.Name));
     }
 
-    private TabControl BuildPlaceholder(Page page)
+    private void UpdateUndo()
     {
-        var tabs = new TabControl();
-        foreach (var sub in page.SubPages)
-        {
-            var body = new StackPanel();
-            body.Children.Add(new TextBlock { Text = sub.Name, FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 8) });
-            var shows = new TextBlock { Text = sub.Shows, FontSize = 14 };
-            shows.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
-            body.Children.Add(shows);
-            var later = new TextBlock { Text = "Comes in a later part. This is the program frame.", FontSize = 12, Margin = new Thickness(0, 12, 0, 0) };
-            later.SetResourceReference(TextBlock.ForegroundProperty, "BrownBrush");
-            body.Children.Add(later);
-            tabs.Items.Add(new TabItem { Header = sub.Name, Content = new Border { Style = (Style)FindResource("Card"), Child = body } });
-        }
-        tabs.SelectedIndex = 0;
-        return tabs;
+        var last = Shell.Fixes?.LastChange;
+        UndoText.Text = last == null ? "No changes yet. Every fix Earl makes can be undone here." : "Last change: " + last.Done;
+        UndoButton.Visibility = last == null ? Visibility.Collapsed : Visibility.Visible;
     }
+
+    private void OnUndo(object sender, RoutedEventArgs e) => Shell.UndoLast();
 
     private StackPanel BuildSettings()
     {
@@ -107,7 +113,8 @@ public partial class MainWindow : Window
             $"Take Me To Your Speaker, version {VersionString}.\n\n" +
             "Privacy: the program sends nothing by itself. Your mic sound stays on this PC, and the test recording is never saved. " +
             "\"Report a bug\" and \"Request a feature\" send only the text you see, and only after you click Send.\n\n" +
-            "Fonts: Audiowide and Righteous by Astigmatic, SIL Open Font License 1.1.", null));
+            "Fonts: Audiowide and Righteous by Astigmatic, SIL Open Font License 1.1.\n" +
+            "Sound: NAudio by Mark Heath and contributors, MIT license.", null));
         return panel;
     }
 

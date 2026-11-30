@@ -63,14 +63,53 @@ public partial class ReportDialog : Window
         return sb.ToString();
     }
 
+    private bool Valid()
+    {
+        if (Tmtys.Core.Reports.Problem(Box1.Text, Box2.Text) is not { } problem) return true;
+        ErrorText.Text = problem;
+        ErrorText.Visibility = Visibility.Visible;
+        return false;
+    }
+
+    /// <summary>The body text without the title line (the relay puts the title in the issue).</summary>
+    private string BodyText()
+    {
+        var all = BuildText();
+        var firstBreak = all.IndexOf('\n');
+        return firstBreak < 0 ? all : all[(firstBreak + 1)..].Trim();
+    }
+
+    private async void OnSend(object sender, RoutedEventArgs e)
+    {
+        if (!Valid()) return;
+        var version = MainWindow.VersionString;
+        var (path, body) = _kind == ReportKind.Bug
+            ? Tmtys.Core.Reports.Bug(Box1.Text, BodyText(), version)
+            : Tmtys.Core.Reports.Feature(Box1.Text, BodyText(), version);
+        IsEnabled = false;
+        SendButton.Content = "Sending...";
+        try
+        {
+            await Services.Relay.PostAsync(path, body);
+            MessageDialog.Show(this, "Sent", _kind == ReportKind.Bug
+                ? "Thank you. Your report is in the inbox."
+                : "Thank you. Your idea is in the inbox.");
+            DialogResult = true;
+        }
+        catch (Services.RelayException ex)
+        {
+            IsEnabled = true;
+            SendButton.Content = "Send";
+            var copied = false;
+            try { Clipboard.SetText(BuildText()); copied = true; }
+            catch (System.Runtime.InteropServices.ExternalException) { }
+            MessageDialog.Show(this, "Not sent", ex.Message + (copied ? "\n\nEarl copied your text. You can paste it (Ctrl+V) in a message instead." : ""));
+        }
+    }
+
     private void OnCopy(object sender, RoutedEventArgs e)
     {
-        if (Box1.Text.Trim().Length == 0 || Box2.Text.Trim().Length == 0)
-        {
-            ErrorText.Text = "Please fill in the title and the description.";
-            ErrorText.Visibility = Visibility.Visible;
-            return;
-        }
+        if (!Valid()) return;
         try
         {
             Clipboard.SetText(BuildText());

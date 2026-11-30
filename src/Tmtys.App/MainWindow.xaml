@@ -64,13 +64,16 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
+                    <!-- Undo bar: the newest change and its Undo button. -->
                     <Border Grid.Column="0" Style="{StaticResource Card}" VerticalAlignment="Bottom" Margin="0,0,16,8" Padding="12,8">
                         <WrapPanel>
-                            <Border Background="{DynamicResource PopGreenBrush}" CornerRadius="9" Padding="10,2" Margin="0,0,8,0" VerticalAlignment="Center"
-                                    ToolTip="This is the program frame. Earl does not check your sound devices yet.">
-                                <TextBlock Text="FRAME" Foreground="White" FontWeight="SemiBold" FontSize="11"/>
+                            <Border Background="{DynamicResource PopBlueBrush}" CornerRadius="9" Padding="10,2" Margin="0,0,8,0" VerticalAlignment="Center"
+                                    ToolTip="Every change Earl makes is listed here, newest first. Undo puts the old value back.">
+                                <TextBlock Text="UNDO" Foreground="White" FontWeight="SemiBold" FontSize="11"/>
                             </Border>
-                            <TextBlock Text="No sound devices are checked yet. That comes in part 2." Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="UndoText" Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <Button x:Name="UndoButton" Content="Undo" Click="OnUndo" Style="{StaticResource GhostButton}" Padding="12,4"
+                                    ToolTip="Puts the newest change back." Visibility="Collapsed"/>
                         </WrapPanel>
                     </Border>
                     <c:EarlCorner x:Name="Corner" Grid.Column="1"/>
