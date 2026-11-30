@@ -47,7 +47,7 @@ public sealed class MicTestView : StackPanel
         }
 
         string name;
-        try { name = device.FriendlyName; } catch (System.Runtime.InteropServices.COMException) { name = "your mic"; }
+        try { name = device.FriendlyName; } catch (Exception ex) when (AudioErrors.Is(ex)) { name = "your mic"; }
         try
         {
             _mic = new MicListener(device);
@@ -56,7 +56,7 @@ public sealed class MicTestView : StackPanel
             _mic.Start();
             _ui.Start();
         }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or ArgumentException or InvalidOperationException)
+        catch (Exception ex) when (AudioErrors.Is(ex))
         {
             Children.Add(Ui.Card(Ui.Heading("Earl cannot listen to your mic"),
                 Ui.Text("Windows did not let the program use the mic. Check the mic privacy setting (Fix my problem > Nobody hears me).\n\nWindows said: " + ex.Message, muted: true)));
@@ -123,7 +123,7 @@ public sealed class MicTestView : StackPanel
             await SoundPlayer.MonoAsync(speaker, _recording, _mic.SampleRate);
             _status.Text = "Did you hear yourself? If yes, your mic works. If no sound came, go to Speaker test.";
         }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (AudioErrors.Is(ex))
         {
             _status.Text = "Windows did not play the sound: " + ex.Message;
         }

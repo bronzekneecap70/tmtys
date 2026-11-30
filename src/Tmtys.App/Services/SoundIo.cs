@@ -6,6 +6,13 @@ using Tmtys.Core.Audio;
 
 namespace Tmtys.App.Services;
 
+/// <summary>Errors that Windows sound can give (device gone, access denied, format not allowed).</summary>
+public static class AudioErrors
+{
+    public static bool Is(Exception ex) => ex is COMException or UnauthorizedAccessException or InvalidOperationException
+        or ArgumentException or NotSupportedException or FormatException or TimeoutException;
+}
+
 /// <summary>
 /// Listens to a mic. Shows the live level, and can keep a few seconds of sound IN MEMORY ONLY
 /// (never on disk) for the "hear it back" test and the Mic level helper.
@@ -104,8 +111,8 @@ public sealed class MicListener : IDisposable
 
     public void Dispose()
     {
-        try { _capture.StopRecording(); } catch (Exception ex) when (ex is COMException or InvalidOperationException) { }
-        _capture.Dispose();
+        try { _capture.StopRecording(); } catch (Exception ex) when (AudioErrors.Is(ex)) { }
+        try { _capture.Dispose(); } catch (Exception ex) when (AudioErrors.Is(ex)) { }
         lock (_lock) { _done?.TrySetCanceled(); _keep = null; }
     }
 }
@@ -116,8 +123,12 @@ public static class SoundPlayer
     /// <summary>The speaker's own format (sample rate, channels), so no converter is needed.</summary>
     public static (int Rate, int Channels) Format(MMDevice speaker)
     {
-        var f = speaker.AudioClient.MixFormat;
-        return (f.SampleRate, Math.Max(1, f.Channels));
+        try
+        {
+            var f = speaker.AudioClient.MixFormat;
+            return (f.SampleRate, Math.Max(1, f.Channels));
+        }
+        catch (COMException) { return (48000, 2); }
     }
 
     /// <summary>A test tone on one side (0 = left, 1 = right) or both (-1).</summary>
@@ -152,6 +163,19 @@ public static class SoundPlayer
 
     private static Task PlayAsync(MMDevice speaker, float[] data, int rate, int channels)
     {
+        // Use the speaker's own mix format when it is 32-bit float (almost always in shared mode), so Windows
+        // needs no converter. Else plain 32-bit float with the same rate and channels.
+        WaveFormat format = WaveFormat.CreateIeeeFloatWaveFormat(rate, channels);
+        try
+        {
+            var mix = speaker.AudioClient.MixFormat;
+            if (mix.BitsPerSample == 32 && mix.SampleRate == rate && mix.Channels == channels &&
+                (mix.Encoding == WaveFormatEncoding.IeeeFloat ||
+                 (mix is WaveFormatExtensible x && x.SubFormat == NAudio.Dmo.AudioMediaSubtypes.MEDIASUBTYPE_IEEE_FLOAT)))
+                format = mix;
+        }
+        catch (COMException) { }
+
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var output = new WasapiOut(speaker, AudioClientShareMode.Shared, true, 100);
         output.PlaybackStopped += (_, e) =>
@@ -159,9 +183,34 @@ public static class SoundPlayer
             output.Dispose();
             if (e.Exception != null) done.TrySetException(e.Exception); else done.TrySetResult();
         };
-        output.Init(new ArrayProvider(data, WaveFormat.CreateIeeeFloatWaveFormat(rate, channels)));
-        output.Play();
+        try
+        {
+            output.Init(new FloatBytes(data, format));
+            output.Play();
+        }
+        catch
+        {
+            output.Dispose();
+            throw;
+        }
         return done.Task;
+    }
+
+    /// <summary>Float samples in memory as a byte stream in the given 32-bit float format.</summary>
+    private sealed class FloatBytes(float[] data, WaveFormat format) : IWaveProvider
+    {
+        private int _pos; // in bytes
+        public WaveFormat WaveFormat { get; } = format;
+
+        public int Read(byte[] buffer, int offset, int count)
+        {
+            var n = Math.Min(count, data.Length * 4 - _pos);
+            n -= n % 4;
+            if (n <= 0) return 0;
+            Buffer.BlockCopy(data, _pos, buffer, offset, n);
+            _pos += n;
+            return n;
+        }
     }
 
     private sealed class ArrayProvider(float[] data, WaveFormat format) : ISampleProvider

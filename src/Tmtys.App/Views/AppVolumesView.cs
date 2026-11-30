@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using Tmtys.App.Services;
 using Tmtys.Core.Audio;
 
 namespace Tmtys.App.Views;
@@ -37,7 +38,7 @@ public sealed class AppVolumesView : StackPanel
             {
                 percent.Text = $"{Math.Round(e.NewValue)}%";
                 try { audio.SetAppVolume(pid, (float)(e.NewValue / 100)); }
-                catch (System.Runtime.InteropServices.COMException) { }
+                catch (Exception ex) when (AudioErrors.Is(ex)) { }
             };
             var row = new WrapPanel();
             row.Children.Add(slider);

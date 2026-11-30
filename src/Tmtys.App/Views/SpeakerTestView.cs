@@ -43,7 +43,7 @@ public sealed class SpeakerTestView : StackPanel
         if (Shell.Audio?.DefaultDevice(Flow.Output) is not { } speaker) { _status.Text = "Earl finds no speaker or headset."; return false; }
         _buttons.IsEnabled = false;
         try { await SoundPlayer.ToneAsync(speaker, channel); return true; }
-        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or ArgumentException)
+        catch (Exception ex) when (AudioErrors.Is(ex))
         {
             _status.Text = "Windows did not play the beep: " + ex.Message;
             return false;
