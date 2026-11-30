@@ -33,7 +33,10 @@ public static class Shell
         {
             Audio = new WindowsAudio();
             Fixes = new FixRunner(Audio);
-            Audio.Changed += () => Application.Current?.Dispatcher.BeginInvoke(() => AudioChanged?.Invoke());
+            var calm = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            calm.Tick += (_, _) => { calm.Stop(); AudioChanged?.Invoke(); };
+            // Windows sends several notices for one plug-in: wait until they stop, then read once.
+            Audio.Changed += () => Application.Current?.Dispatcher.BeginInvoke(() => { calm.Stop(); calm.Start(); });
         }
         catch (Exception ex) when (ex is COMException or TypeInitializationException or InvalidCastException)
         {

@@ -80,11 +80,11 @@ static class Tests
         var path = Path.Combine(Path.GetTempPath(), "tmtys-test-" + Guid.NewGuid().ToString("N"), "settings.json");
         try
         {
-            Check(!AppSettings.Load(path).DarkMode, "default is light");
+            Check(AppSettings.Load(path).EffectiveTheme == ThemeMode.System, "default is Same as Windows");
             Check(AppSettings.Load(path).ShowEarl, "Earl shows by default");
-            Check(new AppSettings { DarkMode = true, ShowEarl = false }.Save(path), "save works");
+            Check(new AppSettings { Theme = ThemeMode.Light, ShowEarl = false }.Save(path), "save works");
             var back = AppSettings.Load(path);
-            Check(back.DarkMode && !back.ShowEarl, "values come back");
+            Check(back.EffectiveTheme == ThemeMode.Light && !back.ShowEarl, "values come back");
         }
         finally { Directory.Delete(Path.GetDirectoryName(path)!, true); }
     }
@@ -303,5 +303,37 @@ static class Tests
         Check(Reports.Problem("Title", "long enough text") == null, "ok");
         Check(Reports.Clean("a\u0001b", 10) == "ab", "control characters removed");
         Check(Reports.Clean(new string('x', 200), 80).Length == 80, "cut to max");
+    }
+
+    // ---------- Theme ----------
+
+    public static void ThemeChoices()
+    {
+        var s = new AppSettings();
+        Check(s.IsDark(true) && !s.IsDark(false), "Same as Windows follows Windows");
+        s.Theme = ThemeMode.Light; Check(!s.IsDark(true), "light stays light");
+        s.Theme = ThemeMode.Dark; Check(s.IsDark(false), "dark stays dark");
+        Check(AppSettings.Next(ThemeMode.System) == ThemeMode.Light && AppSettings.Next(ThemeMode.Light) == ThemeMode.Dark && AppSettings.Next(ThemeMode.Dark) == ThemeMode.System, "cycle");
+    }
+
+    public static void OldDarkModeFileKeepsDark()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "tmtys-test-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            File.WriteAllText(path, "{ \"DarkMode\": true, \"ShowEarl\": true }");
+            Check(AppSettings.Load(path).EffectiveTheme == ThemeMode.Dark, "old dark choice kept");
+            File.WriteAllText(path, "{ \"Theme\": \"Light\" }");
+            Check(AppSettings.Load(path).EffectiveTheme == ThemeMode.Light, "theme as a word");
+        }
+        finally { File.Delete(path); }
+    }
+
+    public static void AlienHintsAreAlwaysCorrected()
+    {
+        var hint = new Regex(@"planet|spaceship|alien|UFO|where I come from", RegexOptions.IgnoreCase);
+        var fix = new Regex(@"I mean|Ohio|food truck|freckle|Plan!|normal", RegexOptions.IgnoreCase);
+        foreach (var s in EarlQuotes.Idle.Concat(Tabs.Select(EarlQuotes.ForTab)))
+            if (hint.IsMatch(s)) Check(fix.IsMatch(s), $"\"{s}\" lets it slip but does not correct it");
     }
 }

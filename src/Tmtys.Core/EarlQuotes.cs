@@ -18,12 +18,12 @@ public static class EarlQuotes
     public static readonly IReadOnlyList<string> Idle = Catchphrases.Concat(new[]
     {
         "I liked this song before it was on your planet. I mean, popular.",
-        "I only listen on vinyl. And on my home planet's radio. Which is a normal radio.",
+        "I only listen on vinyl. And on my home planet's radio. I mean, my home TOWN's radio. Normal radio.",
         "My mustache is real. Please do not pull it.",
         "Can you hear me now? I can hear you. From a normal distance.",
-        "This latte tastes like fuel. I mean, coffee.",
+        "This latte tastes like rocket fuel. I mean, coffee. Normal coffee.",
         "I am a normal human. I have two eyes. Please look at the two eyes.",
-        "Left speaker, right speaker. On my planet we have nine.",
+        "Left speaker, right speaker. On my planet we have nine. I mean... in Ohio. Ohio has nine.",
         "I adopted this hobby early. Like everything.",
         "Let's turn that frown into a sound wave.",
         "Echo... echo... no, that is your speakers.",
@@ -43,7 +43,7 @@ public static class EarlQuotes
         "Mic test" => "Say something, fellow human. I will listen with my two normal ears.",
         "Speaker test" => "Left, then right. Tell me what you hear.",
         "Fix my problem" => "Pick your problem. I fix sound. I do not fix spaceships.",
-        "App volumes" => "Every app has its own volume. Like every human has their own... planet.",
+        "App volumes" => "Every app has its own volume. Like every human has their own... planet. Plan! Their own plan.",
         "Settings" => "Light or dark? I prefer the dark side of the moon. The album.",
         _ => Catchphrases[0],
     };

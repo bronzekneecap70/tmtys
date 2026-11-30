@@ -45,6 +45,15 @@ public partial class EarlCorner : UserControl
 
     private static bool Animate => SystemParameters.ClientAreaAnimation;
 
+    /// <summary>Smaller Earl and bubble for a tall (narrow) window.</summary>
+    public void SetCompact(bool compact)
+    {
+        Earl.Scale = compact ? 2 : 3;
+        Ufo.Scale = compact ? 1 : 2;
+        BubbleText.Width = compact ? 190 : 250;
+        BubbleText.FontSize = compact ? 12 : 13;
+    }
+
     private void UpdateFrames()
     {
         Earl.Frame = _slipping ? "earl_slip" : _up ? "earl_idle" : "earl_ok";

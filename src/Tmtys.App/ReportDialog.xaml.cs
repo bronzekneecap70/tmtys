@@ -35,6 +35,8 @@ public partial class ReportDialog : Window
             Label2.Text = "What should it do, and why would it help you?";
             StepsPanel.Visibility = Visibility.Collapsed;
         }
+        if (kind == ReportKind.Bug && App.LastError is { } error)
+            Box3.Text = "Program error (you can delete this):\n" + error;
         Loaded += (_, _) => Box1.Focus();
     }
 

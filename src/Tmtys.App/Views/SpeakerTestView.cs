@@ -76,7 +76,7 @@ public sealed class SpeakerTestView : StackPanel
             2 => "You heard nothing. Go to Fix my problem > I hear nothing. Earl checks the usual causes.",
             _ => $"The {_missed[0]} side did not play. Check the cable (push it in firmly), and the balance in your headset app. Some headsets have a broken side.",
         };
-        Shell.Say?.Invoke(_missed.Count == 0 ? "Stereo! My favorite. Where I come from we have nine speakers." : "Hmm. Let me help, fellow human.");
+        Shell.Say?.Invoke(_missed.Count == 0 ? "Stereo! My favorite. Where I come from we have nine speakers. I mean... I come from Ohio. Two speakers. Normal." : "Hmm. Let me help, fellow human.");
         _buttons.Children.Add(Ui.Button("Test again", async (_, _) => { _step = 0; _missed.Clear(); await PlayStepAsync(); }));
     }
 }

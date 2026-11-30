@@ -10,20 +10,20 @@ namespace Tmtys.App;
 
 public partial class MainWindow : Window
 {
-    private CheckBox? _settingsDark;
+    private readonly List<RadioButton> _navButtons = new();
+    private readonly WrapPanel _navWrap = new() { Margin = new Thickness(10, 0, 10, 0) };
+    private bool? _tall;
+    private WrapPanel? _settingsTheme;
 
     public MainWindow()
     {
         InitializeComponent();
         VersionText.Text = $"Version {VersionString} (not released)";
-        DarkSwitch.IsChecked = App.Settings.DarkMode;
         Corner.Visibility = App.Settings.ShowEarl ? Visibility.Visible : Visibility.Collapsed;
-        App.ThemeChanged += () =>
-        {
-            DarkSwitch.IsChecked = App.Settings.DarkMode;
-            if (_settingsDark != null) _settingsDark.IsChecked = App.Settings.DarkMode;
-        };
-        SourceInitialized += (_, _) => App.SetDarkTitleBar(this, App.Settings.DarkMode);
+        App.ThemeChanged += UpdateThemeButtons;
+        UpdateThemeButtons();
+        SourceInitialized += (_, _) => App.SetDarkTitleBar(this, App.IsDark);
+        SizeChanged += (_, _) => SetTall(ActualHeight > ActualWidth);
         Shell.Owner = this;
         Shell.Say = text => { if (Corner.IsVisible) Corner.Say(text); };
         Shell.UndoChanged += UpdateUndo;
@@ -60,6 +60,7 @@ public partial class MainWindow : Window
             var sayHello = !first;
             button.Checked += (_, _) => ShowPage(p, sayHello);
             Nav.Children.Add(button);
+            _navButtons.Add(button);
             if (first) { button.IsChecked = true; first = false; }
         }
     }
@@ -68,7 +69,7 @@ public partial class MainWindow : Window
     {
         PageTitle.Text = page.Name;
         PageSpace.Text = page.SpaceTitle;
-        PageBody.Content = page.Name switch
+        PageBody.Content = SafeBuild(() => page.Name switch
         {
             "My devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and headsets", () => new DevicesView(Flow.Output))),
             "Mic test" => Ui.Tabs(("Level and recording", () => new MicTestView(helper: false)), ("Mic level helper", () => new MicTestView(helper: true))),
@@ -76,8 +77,20 @@ public partial class MainWindow : Window
             "Fix my problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
             "App volumes" => Ui.Tabs(("Now playing", () => new AppVolumesView())),
             _ => BuildSettings(),
-        };
+        });
         if (sayHello && Corner.IsVisible) Corner.Say(EarlQuotes.ForTab(page.Name));
+    }
+
+    /// <summary>Safe mode: when a page cannot be built, show a card instead of closing the program.</summary>
+    public static UIElement SafeBuild(Func<UIElement> build)
+    {
+        try { return build(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            App.Remember(ex);
+            return Ui.Card(Ui.Heading("This page had a problem"),
+                Ui.Text("Earl could not open this page. The other pages still work. Click \"Report a bug\" to tell us: the error text is already in the report.", muted: true));
+        }
     }
 
     private void UpdateUndo()
@@ -93,10 +106,9 @@ public partial class MainWindow : Window
     {
         var panel = new StackPanel();
 
-        _settingsDark = new CheckBox { Style = (Style)FindResource("Switch"), Content = "Dark mode", IsChecked = App.Settings.DarkMode, Margin = new Thickness(0, 10, 0, 0),
-            ToolTip = "Switch between the light cream look and the dark brown look. Your choice is saved on this PC." };
-        _settingsDark.Click += (_, _) => App.SetDarkMode(_settingsDark.IsChecked == true);
-        panel.Children.Add(Card("Display", "Light is the default look. Dark mode uses dark brown with cream text.", _settingsDark));
+        _settingsTheme = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+        panel.Children.Add(Card("Look", "Same as Windows follows the Windows app mode (light or dark). Light is cream. Dark is dark brown.", _settingsTheme));
+        UpdateThemeButtons();
 
         var showEarl = new CheckBox { Style = (Style)FindResource("Switch"), Content = "Show Earl", IsChecked = App.Settings.ShowEarl, Margin = new Thickness(0, 10, 0, 0),
             ToolTip = "Show or hide Earl and his \"food truck\" in the corner." };
@@ -129,7 +141,85 @@ public partial class MainWindow : Window
         return new Border { Style = (Style)FindResource("Card"), Child = body, Margin = new Thickness(0, 0, 0, 12) };
     }
 
-    private void OnDarkSwitch(object sender, RoutedEventArgs e) => App.SetDarkMode(DarkSwitch.IsChecked == true);
+    private void OnThemeButton(object sender, RoutedEventArgs e) => App.SetTheme(AppSettings.Next(App.Settings.EffectiveTheme));
+
+    private void UpdateThemeButtons()
+    {
+        var mode = App.Settings.EffectiveTheme;
+        ThemeButton.Content = "Theme: " + AppSettings.Label(mode);
+        if (_settingsTheme == null) return;
+        _settingsTheme.Children.Clear();
+        foreach (var m in Enum.GetValues<ThemeMode>())
+        {
+            var choice = m;
+            _settingsTheme.Children.Add(Ui.Button(AppSettings.Label(m), (_, _) => App.SetTheme(choice), main: m == mode,
+                tooltip: m == mode ? "This is the look now." : "Use this look."));
+        }
+    }
+
+    /// <summary>
+    /// Tall window (taller than wide): the sidebar becomes a top bar, cards use the full width, and Earl gets smaller.
+    /// The same controls move; nothing is built twice.
+    /// </summary>
+    private void SetTall(bool tall)
+    {
+        if (_tall == tall) return;
+        _tall = tall;
+        foreach (var e in new FrameworkElement[] { TitlePanel, ReportPanel, VersionText, NavScroll, _navWrap })
+            switch (e.Parent)
+            {
+                case Panel p: p.Children.Remove(e); break;
+                case Decorator d: d.Child = null; break;
+            }
+        foreach (var b in _navButtons)
+            if (b.Parent is Panel p) p.Children.Remove(b);
+
+        if (tall)
+        {
+            TitlePanel.Margin = new Thickness(18, 12, 18, 6);
+            ReportPanel.Margin = new Thickness(10, 0, 10, 0);
+            var extras = new WrapPanel { Margin = new Thickness(14, 4, 14, 0) };
+            extras.Children.Add(ReportPanel);
+            VersionText.Margin = new Thickness(4, 6, 0, 0);
+            extras.Children.Add(VersionText);
+            foreach (var b in _navButtons) _navWrap.Children.Add(b);
+            TopStack.Children.Clear();
+            TopStack.Children.Add(TitlePanel);
+            TopStack.Children.Add(_navWrap);
+            TopStack.Children.Add(extras);
+            Side.Visibility = Visibility.Collapsed;
+            TopBar.Visibility = Visibility.Visible;
+            SideColumn.Width = new GridLength(0);
+            Grid.SetColumn(ContentGrid, 0);
+            Grid.SetColumnSpan(ContentGrid, 2);
+            ContentGrid.Margin = new Thickness(16, 12, 12, 8);
+        }
+        else
+        {
+            if (TopStack.Children.Count > 2 && TopStack.Children[2] is Panel extras) extras.Children.Clear();
+            TopStack.Children.Clear();
+            TitlePanel.Margin = new Thickness(18, 18, 18, 10);
+            ReportPanel.Margin = new Thickness(14, 8, 14, 0);
+            VersionText.Margin = new Thickness(18, 8, 18, 14);
+            foreach (var b in _navButtons) Nav.Children.Add(b);
+            NavScroll.Content = Nav;
+            DockPanel.SetDock(TitlePanel, Dock.Top);
+            DockPanel.SetDock(VersionText, Dock.Bottom);
+            DockPanel.SetDock(ReportPanel, Dock.Bottom);
+            SideDock.Children.Clear();
+            SideDock.Children.Add(TitlePanel);
+            SideDock.Children.Add(VersionText);
+            SideDock.Children.Add(ReportPanel);
+            SideDock.Children.Add(NavScroll);
+            Side.Visibility = Visibility.Visible;
+            TopBar.Visibility = Visibility.Collapsed;
+            SideColumn.Width = new GridLength(240);
+            Grid.SetColumn(ContentGrid, 1);
+            Grid.SetColumnSpan(ContentGrid, 1);
+            ContentGrid.Margin = new Thickness(28, 18, 20, 8);
+        }
+        Corner.SetCompact(tall);
+    }
 
     private void OnReportBug(object sender, RoutedEventArgs e) => new ReportDialog(this, ReportKind.Bug).ShowDialog();
 

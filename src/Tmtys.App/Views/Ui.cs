@@ -69,7 +69,7 @@ public static class Ui
             if (e.OriginalSource != control) return;
             foreach (TabItem item in control.Items)
                 if (item.Content is ContentControl cc)
-                    cc.Content = item.IsSelected ? ((Func<UIElement>)item.Tag)() : null;
+                    cc.Content = item.IsSelected ? MainWindow.SafeBuild((Func<UIElement>)item.Tag) : null;
         };
         control.SelectedIndex = 0;
         return control;
