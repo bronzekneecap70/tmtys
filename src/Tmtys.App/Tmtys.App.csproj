@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <RootNamespace>Tmtys.App</RootNamespace>
+    <AssemblyName>TakeMeToYourSpeaker</AssemblyName>
+    <ApplicationIcon>..\..\assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <Product>Take Me To Your Speaker</Product>
+    <Company>Take Me To Your Speaker</Company>
+    <Description>Helps you fix your mic and your speakers or headset, in plain words.</Description>
+    <Version>0.1.0</Version>
+
+    <!-- Reproducible build without local paths or debug files in the .exe. -->
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=/src/app</PathMap>
+    <DebugType>none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+
+    <!-- One portable .exe. -->
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Tmtys.Core\Tmtys.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
+    <!-- Speech and title font, downloaded at build time by assets/fetch_font.py (SIL Open Font License 1.1). -->
+    <Resource Include="..\..\assets\fonts\Audiowide-Regular.ttf" Link="Assets\Fonts\Audiowide-Regular.ttf" />
+    <EmbeddedResource Include="..\..\assets\fonts\OFL.txt" Link="Assets\Fonts\OFL.txt" LogicalName="licenses/Audiowide-OFL.txt" />
+  </ItemGroup>
+
+</Project>
