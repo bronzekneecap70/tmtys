@@ -107,7 +107,7 @@ public partial class MainWindow : Window
             $"Take Me To Your Speaker, version {VersionString}.\n\n" +
             "Privacy: the program sends nothing by itself. Your mic sound stays on this PC, and the test recording is never saved. " +
             "\"Report a bug\" and \"Request a feature\" send only the text you see, and only after you click Send.\n\n" +
-            "Font: Audiowide by Astigmatic, SIL Open Font License 1.1.", null));
+            "Fonts: Audiowide and Righteous by Astigmatic, SIL Open Font License 1.1.", null));
         return panel;
     }
 

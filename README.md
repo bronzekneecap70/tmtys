@@ -17,7 +17,7 @@ python assets/make_art.py
 dotnet publish src/Tmtys.App -c Release -o out
 ```
 
-`make_art.py` draws the pixel art, makes the icon and downloads the speech font (Audiowide, SIL Open Font License 1.1).
+`make_art.py` draws the pixel art, makes the icon and downloads the fonts (Audiowide for Earl's speech, Righteous for titles; both SIL Open Font License 1.1).
 
 ## Tests
 

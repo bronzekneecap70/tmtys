@@ -37,9 +37,12 @@
 
   <ItemGroup>
     <Resource Include="..\..\assets\app.ico" Link="Assets\app.ico" />
-    <!-- Speech and title font, downloaded at build time by assets/fetch_font.py (SIL Open Font License 1.1). -->
+    <!-- Fonts, downloaded at build time by assets/fetch_font.py (SIL Open Font License 1.1).
+         Audiowide: Earl's speech bubble. Righteous: program titles. -->
     <Resource Include="..\..\assets\fonts\Audiowide-Regular.ttf" Link="Assets\Fonts\Audiowide-Regular.ttf" />
-    <EmbeddedResource Include="..\..\assets\fonts\OFL.txt" Link="Assets\Fonts\OFL.txt" LogicalName="licenses/Audiowide-OFL.txt" />
+    <Resource Include="..\..\assets\fonts\Righteous-Regular.ttf" Link="Assets\Fonts\Righteous-Regular.ttf" />
+    <EmbeddedResource Include="..\..\assets\fonts\Audiowide-OFL.txt" Link="Assets\Fonts\Audiowide-OFL.txt" LogicalName="licenses/Audiowide-OFL.txt" />
+    <EmbeddedResource Include="..\..\assets\fonts\Righteous-OFL.txt" Link="Assets\Fonts\Righteous-OFL.txt" LogicalName="licenses/Righteous-OFL.txt" />
   </ItemGroup>
 
 </Project>

@@ -7,10 +7,10 @@
              so every style below uses DynamicResource and changes at once when the user flips dark mode. -->
 
         <!-- SpeechFont: Audiowide (SIL OFL 1.1) for Earl's speech bubble.
-             TitleFont: program titles. The owner wants a different space-age or 70s font here (not chosen yet; Audiowide until then).
+             TitleFont: Righteous (SIL OFL 1.1), a 70s font, for program titles.
              BodyFont: a plain font so small text stays easy to read. -->
         <FontFamily x:Key="SpeechFont">pack://application:,,,/Assets/Fonts/#Audiowide</FontFamily>
-        <FontFamily x:Key="TitleFont">pack://application:,,,/Assets/Fonts/#Audiowide</FontFamily>
+        <FontFamily x:Key="TitleFont">pack://application:,,,/Assets/Fonts/#Righteous</FontFamily>
         <FontFamily x:Key="BodyFont">Segoe UI</FontFamily>
 
         <Style TargetType="TextBlock">
