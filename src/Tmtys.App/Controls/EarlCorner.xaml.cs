@@ -60,7 +60,8 @@ public partial class EarlCorner : UserControl
         Earl.Scale = size;
         Ufo.Scale = 2 * size;
         Ufo.Margin = new Thickness(0, 0, 12 * size, 0);
-        BubbleText.Width = 230 + 20 * size;
+        // The bubble (text + 2 borders + padding) must fit in Earl's column, or the words get cut.
+        BubbleText.Width = Math.Min(230 + 20 * size, ColumnWidth(size) - 12 - 44);
         BubbleText.FontSize = size >= 5 ? 15 : size == 4 ? 14 : 13;
         BubbleText.LineHeight = BubbleText.FontSize + 6;
         Tail.Margin = new Thickness(0, -3, 24 * size - 9, 0);
