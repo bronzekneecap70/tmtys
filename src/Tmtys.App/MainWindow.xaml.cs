@@ -35,6 +35,8 @@ public partial class MainWindow : Window
         Shell.Say = text => { if (Corner.IsVisible) Corner.Say(text); };
         Shell.UndoChanged += UpdateUndo;
         Closing += OnClosing;
+        // Windows sign-out or shut-down: close for real (hiding in the tray would block Windows).
+        Application.Current.SessionEnding += (_, _) => _quitting = true;
         Closed += (_, _) => { NewDeviceWatch.Stop(); MuteKey.Stop(); _tray?.Dispose(); Shell.Stop(); Log.Info("Close"); };
         Shell.Start();
         UpdateUndo();
@@ -71,7 +73,7 @@ public partial class MainWindow : Window
     /// <summary>The X button hides the window to the tray (setting "Stay in the tray"), so the mute key keeps working.</summary>
     private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
-        if (_quitting || _tray == null || !App.Settings.StayInTray) return;
+        if (_quitting || _tray == null || !App.Settings.StayInTray || Dispatcher.HasShutdownStarted) return;
         e.Cancel = true;
         Hide();
         Log.Info("Window hidden in the tray");
