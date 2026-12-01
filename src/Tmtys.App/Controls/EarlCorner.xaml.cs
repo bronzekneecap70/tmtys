@@ -45,11 +45,14 @@ public partial class EarlCorner : UserControl
 
     private static bool Animate => SystemParameters.ClientAreaAnimation;
 
+    /// <summary>Earl's full-body height in art pixels (with the free row for the bounce).</summary>
+    public const int ArtRows = 60;
+
     /// <summary>The width Earl's column needs at a size (the UFO is the widest part).</summary>
     public static double ColumnWidth(int size) => 46 * 2 * size + 12 * size + 12;
 
     /// <summary>
-    /// Earl grows with the window (size 3 to 6, in screen pixels per art pixel). The UFO is twice his scale,
+    /// Earl grows with the window (size 3 to 5, in screen pixels per art pixel). The UFO is twice his scale,
     /// so he still fits in it, and it stands behind him. The bubble tail keeps pointing at his beanie.
     /// </summary>
     public void SetSize(int size)

@@ -123,14 +123,14 @@ public partial class MainWindow : Window
     private void Main_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateEarlColumn();
 
     /// <summary>
-    /// Earl has his own column and grows with the window, so a big window has no empty corner.
+    /// Family rule 16: Earl is about 1/4 of the window height (180 to 300 px), in his own column.
     /// On a narrow page area he gets smaller, and then steps out, so he never covers the content.
     /// </summary>
     private void UpdateEarlColumn()
     {
         var w = MainGrid.ActualWidth;
         var h = MainGrid.ActualHeight;
-        var size = h > 0 ? Math.Clamp((int)(h / 190), 3, 6) : 3;
+        var size = h > 0 ? Tmtys.Core.MascotSize.Scale(h, Controls.EarlCorner.ArtRows) : 3;
         while (size > 3 && w - Controls.EarlCorner.ColumnWidth(size) < ContentMinWidth) size--;
         var show = App.Settings.ShowEarl && (w <= 0 || w - Controls.EarlCorner.ColumnWidth(size) >= ContentMinWidth);
         if (size != _earlSize) { _earlSize = size; Corner.SetSize(size); }

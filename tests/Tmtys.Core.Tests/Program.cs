@@ -105,6 +105,18 @@ static class Tests
         Check(!Directions.IsEstimate(Direction.Left) && Directions.IsEstimate(Direction.Up), "only up/down/front/back are estimates");
     }
 
+    public static void MascotIsAQuarterOfTheWindowHeight()
+    {
+        // Earl is 60 art pixels tall. Rule 16: about 1/4 of the inner height, 180 to 300 px, whole scales only.
+        foreach (var h in new[] { 560.0, 788, 1028, 1300, 1868, 2400 })
+        {
+            var px = MascotSize.Scale(h, 60) * 60;
+            Check(px >= 180 && px <= 300, $"Earl is {px} px at {h} px height (180 to 300)");
+            Check(px <= Math.Max(180, h / 4), $"Earl is not taller than 1/4 of {h} px");
+        }
+        Check(MascotSize.Scale(788, 60) == 3 && MascotSize.Scale(1868, 60) == 5, "small window 180 px, tall window 300 px");
+    }
+
     public static void TabNamesAreWrittenLikeTitles()
     {
         // Sidebar tabs, sub-tabs (MainWindow.ShowPage) and the problem tabs.
