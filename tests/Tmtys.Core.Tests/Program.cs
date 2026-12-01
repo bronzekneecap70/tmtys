@@ -195,6 +195,7 @@ static class Tests
         }
         public void SetVolume(string id, float v) => Devices = Devices.Select(d => d.Id == id ? d with { Volume = v } : d).ToList();
         public void SetMuted(string id, bool m) => Devices = Devices.Select(d => d.Id == id ? d with { Muted = m } : d).ToList();
+        public void SetEnabled(string id, bool on) => Devices = Devices.Select(d => d.Id == id ? d with { State = on ? DeviceState.Ready : DeviceState.TurnedOff } : d).ToList();
         public void SetAppVolume(int pid, float v) => Apps = Apps.Select(a => a.ProcessId == pid ? a with { Volume = v } : a).ToList();
         public void SetAppMuted(int pid, bool m) => Apps = Apps.Select(a => a.ProcessId == pid ? a with { Muted = m } : a).ToList();
         public string? GetDefaultId(Flow f, DeviceRole r) => Defaults.TryGetValue((f, r), out var id) ? id : null;
@@ -218,6 +219,22 @@ static class Tests
         foreach (var r in Enum.GetValues<DeviceRole>()) a.Defaults[(Flow.Input, r)] = "a";
         new FixRunner(a).Apply(new Fix.UseDevice("b", Flow.Input, "B", ChatOnly: true));
         Check(a.Defaults[(Flow.Input, DeviceRole.Communications)] == "b" && a.Defaults[(Flow.Input, DeviceRole.Console)] == "a", "chat only");
+    }
+
+    public static void TurnOffCanBeUndoneAndKeepsItsJobs()
+    {
+        var a = new FakeAudio { Devices = { Mic("a"), Mic("b", def: false) } };
+        foreach (var r in Enum.GetValues<DeviceRole>()) a.Defaults[(Flow.Input, r)] = "a";
+        var run = new FixRunner(a);
+        run.Apply(new Fix.TurnOff("a", Flow.Input, "A"));
+        Check(a.Devices.First(d => d.Id == "a").State == DeviceState.TurnedOff, "turned off");
+        foreach (var r in Enum.GetValues<DeviceRole>()) a.Defaults[(Flow.Input, r)] = "b"; // Windows picks another mic
+        run.UndoLast();
+        Check(a.Devices.First(d => d.Id == "a").State == DeviceState.Ready, "on again");
+        Check(Enum.GetValues<DeviceRole>().All(r => a.Defaults[(Flow.Input, r)] == "a"), "gets its old jobs back");
+        run.Apply(new Fix.TurnOn("b", "B"));
+        run.UndoLast();
+        Check(a.Devices.First(d => d.Id == "b").State == DeviceState.TurnedOff, "turn on undo turns it off");
     }
 
     public static void VolumeAndMuteFixesUndo()

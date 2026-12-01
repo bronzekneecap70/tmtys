@@ -45,13 +45,22 @@ public partial class EarlCorner : UserControl
 
     private static bool Animate => SystemParameters.ClientAreaAnimation;
 
-    /// <summary>Smaller Earl and bubble for a tall (narrow) window.</summary>
-    public void SetCompact(bool compact)
+    /// <summary>The width Earl's column needs at a size (the UFO is the widest part).</summary>
+    public static double ColumnWidth(int size) => 46 * 2 * size + 12 * size + 12;
+
+    /// <summary>
+    /// Earl grows with the window (size 3 to 6, in screen pixels per art pixel). The UFO is twice his scale,
+    /// so he still fits in it, and it stands behind him. The bubble tail keeps pointing at his beanie.
+    /// </summary>
+    public void SetSize(int size)
     {
-        Earl.Scale = compact ? 2 : 3;
-        Ufo.Scale = compact ? 5 : 7;
-        BubbleText.Width = compact ? 190 : 250;
-        BubbleText.FontSize = compact ? 12 : 13;
+        Earl.Scale = size;
+        Ufo.Scale = 2 * size;
+        Ufo.Margin = new Thickness(0, 0, 12 * size, 0);
+        BubbleText.Width = 230 + 20 * size;
+        BubbleText.FontSize = size >= 5 ? 15 : size == 4 ? 14 : 13;
+        BubbleText.LineHeight = BubbleText.FontSize + 6;
+        Tail.Margin = new Thickness(0, -3, 24 * size - 9, 0);
     }
 
     private void UpdateFrames()

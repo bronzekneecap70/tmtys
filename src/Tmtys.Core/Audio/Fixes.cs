@@ -9,6 +9,8 @@ public abstract record Fix(string Button)
     public sealed record UseDevice(string DeviceId, Flow Flow, string DeviceName, bool ChatOnly = false)
         : Fix(ChatOnly ? "Use it for chat too" : "Use this one");
     public sealed record Unmute(string DeviceId, string DeviceName) : Fix("Unmute");
+    public sealed record TurnOff(string DeviceId, Flow Flow, string DeviceName) : Fix("Turn off");
+    public sealed record TurnOn(string DeviceId, string DeviceName) : Fix("Turn on");
     public sealed record SetVolume(string DeviceId, string DeviceName, float Volume) : Fix($"Set volume to {Percent(Volume)}");
     public sealed record UnmuteApp(int ProcessId, string AppName) : Fix("Unmute this app");
     public sealed record SetAppVolume(int ProcessId, string AppName, float Volume) : Fix($"Set app volume to {Percent(Volume)}");
@@ -39,6 +41,8 @@ public sealed class FixRunner
         {
             Fix.UseDevice f => UseDevice(f),
             Fix.Unmute f => Mute(f.DeviceId, f.DeviceName),
+            Fix.TurnOff f => TurnOff(f),
+            Fix.TurnOn f => TurnOn(f),
             Fix.SetVolume f => Volume(f),
             Fix.UnmuteApp f => AppMute(f),
             Fix.SetAppVolume f => AppVolume(f),
@@ -72,6 +76,30 @@ public sealed class FixRunner
                 foreach (var (role, id) in old)
                     if (id != null) _audio.SetDefault(id, new[] { role });
             });
+    }
+
+    /// <summary>
+    /// Turns a device off: Windows and all apps stop showing it. When it was a default device, Windows picks another one,
+    /// so Undo turns it on again and gives it back its old jobs.
+    /// </summary>
+    private UndoEntry TurnOff(Fix.TurnOff f)
+    {
+        var jobs = AllRoles.Where(r => _audio.GetDefaultId(f.Flow, r) == f.DeviceId).ToList();
+        _audio.SetEnabled(f.DeviceId, false);
+        return new UndoEntry($"\"{f.DeviceName}\" is turned off. Windows and your apps do not show it now.",
+            $"\"{f.DeviceName}\" is turned on again.",
+            () =>
+            {
+                _audio.SetEnabled(f.DeviceId, true);
+                if (jobs.Count > 0) _audio.SetDefault(f.DeviceId, jobs);
+            });
+    }
+
+    private UndoEntry TurnOn(Fix.TurnOn f)
+    {
+        _audio.SetEnabled(f.DeviceId, true);
+        return new UndoEntry($"\"{f.DeviceName}\" is turned on.", $"\"{f.DeviceName}\" is turned off again.",
+            () => _audio.SetEnabled(f.DeviceId, false));
     }
 
     private UndoEntry Mute(string id, string name)

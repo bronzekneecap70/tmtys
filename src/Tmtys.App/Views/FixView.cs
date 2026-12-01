@@ -20,8 +20,8 @@ public sealed class FixView : StackPanel
     private void Build()
     {
         Children.Clear();
-        if (Shell.Audio is not { } audio) { Children.Add(Shell.NoAudioCard()); return; }
-        var findings = Diagnose.Run(_problem, audio.Read());
+        if (Shell.Audio is null) { Children.Add(Shell.NoAudioCard()); return; }
+        var findings = Diagnose.Run(_problem, Shell.Read());
         var problems = findings.Count(f => f.Level == FindingLevel.Problem);
         Children.Add(Ui.Text(problems switch
         {
@@ -49,7 +49,7 @@ public sealed class FixView : StackPanel
             }
             Children.Add(card);
         }
-        var buttons = Ui.Row(Ui.Button("Check again", (_, _) => Build(), tooltip: "Run the checks again."));
+        var buttons = Ui.Row(Ui.Button("Check again", (_, _) => Shell.RaiseChanged(), tooltip: "Run the checks again."));
         if (hidden > 0)
             buttons.Children.Add(Ui.Button(_showAll ? "Hide the OK checks" : $"Show all checks ({hidden} OK)", (_, _) => { _showAll = !_showAll; Build(); },
                 tooltip: "The checks that found nothing wrong. They are hidden to keep the page short."));

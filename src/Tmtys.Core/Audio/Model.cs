@@ -69,6 +69,8 @@ public interface IAudioSystem
     void SetDefault(string deviceId, IReadOnlyCollection<DeviceRole> roles);
     void SetVolume(string deviceId, float volume);
     void SetMuted(string deviceId, bool muted);
+    /// <summary>Turns a device on or off in Windows (the same as Enable / Disable in the Windows sound window).</summary>
+    void SetEnabled(string deviceId, bool enabled);
     void SetAppVolume(int processId, float volume);
     void SetAppMuted(int processId, bool muted);
     /// <summary>The device that Windows uses now for a job, or null.</summary>

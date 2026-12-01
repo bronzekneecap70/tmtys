@@ -34,7 +34,7 @@ public static class Shell
             Audio = new WindowsAudio();
             Fixes = new FixRunner(Audio);
             var calm = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
-            calm.Tick += (_, _) => { calm.Stop(); AudioChanged?.Invoke(); };
+            calm.Tick += (_, _) => { calm.Stop(); _snapshot = null; AudioChanged?.Invoke(); };
             // Windows sends several notices for one plug-in: wait until they stop, then read once.
             Audio.Changed += () => Application.Current?.Dispatcher.BeginInvoke(() => { calm.Stop(); calm.Start(); });
         }
@@ -46,7 +46,19 @@ public static class Shell
 
     public static void Stop() => Audio?.Dispose();
 
-    public static void RaiseChanged() => AudioChanged?.Invoke();
+    public static void RaiseChanged() { _snapshot = null; AudioChanged?.Invoke(); }
+
+    private static AudioSnapshot? _snapshot;
+
+    /// <summary>
+    /// The sound state, read once and shared by all pages, so a page switch does not ask Windows again (that was slow).
+    /// A Windows device notice, a fix, an undo or Refresh reads it again.
+    /// </summary>
+    public static AudioSnapshot Read(bool fresh = false)
+    {
+        if (fresh || _snapshot == null) _snapshot = Audio!.Read();
+        return _snapshot;
+    }
 
     public static Border NoAudioCard() => Ui.Card(Ui.Heading("I cannot reach Windows sound"),
         Ui.Text("Windows did not let the program read the sound devices. Restart the PC and try again." +
@@ -60,12 +72,13 @@ public static class Shell
         try
         {
             var done = Fixes.Apply(fix);
-            AudioChanged?.Invoke();
+            Services.Log.Info("Fix: " + fix.GetType().Name);
+            RaiseChanged();
             UndoChanged?.Invoke();
             if (done != null)
             {
                 Say?.Invoke("Done. That was easy. For a normal human like me.");
-                if (Owner != null) MessageDialog.Show(Owner, "Done", done.Done + "\n\nClick \"Undo\" at the bottom to put it back.");
+                if (Owner != null) MessageDialog.Show(Owner, "Done", done.Done + "\n\nClick the blue \"Undo\" button at the bottom to put it back.");
             }
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
@@ -81,7 +94,8 @@ public static class Shell
         try
         {
             var undone = Fixes.UndoLast();
-            AudioChanged?.Invoke();
+            Services.Log.Info("Undo");
+            RaiseChanged();
             UndoChanged?.Invoke();
             if (undone != null && Owner != null) MessageDialog.Show(Owner, "Put back", undone.UndoText);
         }

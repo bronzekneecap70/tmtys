@@ -199,6 +199,14 @@ public sealed class WindowsAudio : IAudioSystem, IMMNotificationClient, IDisposa
         finally { Marshal.ReleaseComObject(policy); }
     }
 
+    /// <summary>Enable / Disable, the same call the Windows sound window uses. No admin needed.</summary>
+    public void SetEnabled(string deviceId, bool enabled)
+    {
+        var policy = (IPolicyConfig)new PolicyConfigClient();
+        try { Marshal.ThrowExceptionForHR(policy.SetEndpointVisibility(deviceId, enabled)); }
+        finally { Marshal.ReleaseComObject(policy); }
+    }
+
     public void SetVolume(string deviceId, float volume)
     {
         using var d = _enumerator.GetDevice(deviceId);
@@ -272,6 +280,6 @@ public sealed class WindowsAudio : IAudioSystem, IMMNotificationClient, IDisposa
         [PreserveSig] int GetPropertyValue(string id, IntPtr key, IntPtr value);
         [PreserveSig] int SetPropertyValue(string id, IntPtr key, IntPtr value);
         [PreserveSig] int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string id, Role role);
-        [PreserveSig] int SetEndpointVisibility(string id, bool visible);
+        [PreserveSig] int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string id, [MarshalAs(UnmanagedType.Bool)] bool visible);
     }
 }

@@ -17,8 +17,8 @@ public sealed class AppVolumesView : StackPanel
     private void Build()
     {
         Children.Clear();
-        if (Shell.Audio is not { } audio) { Children.Add(Shell.NoAudioCard()); return; }
-        var snap = audio.Read();
+        if (Shell.Audio is null) { Children.Add(Shell.NoAudioCard()); return; }
+        var snap = Shell.Read(fresh: true);
         var output = snap.DefaultOutput;
         Children.Add(Ui.Text(output != null
             ? $"Apps that play sound on \"{output.Name}\". Each app has its own volume, under the main volume."
@@ -37,7 +37,7 @@ public sealed class AppVolumesView : StackPanel
             slider.ValueChanged += (_, e) =>
             {
                 percent.Text = $"{Math.Round(e.NewValue)}%";
-                try { audio.SetAppVolume(pid, (float)(e.NewValue / 100)); }
+                try { Shell.Audio!.SetAppVolume(pid, (float)(e.NewValue / 100)); }
                 catch (Exception ex) when (AudioErrors.Is(ex)) { }
             };
             var row = new WrapPanel();

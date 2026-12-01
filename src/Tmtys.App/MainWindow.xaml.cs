@@ -12,12 +12,13 @@ namespace Tmtys.App;
 
 public partial class MainWindow : Window
 {
-    /// <summary>Under this page width, Earl steps out so the content and the buttons keep their space.</summary>
-    private const double EarlNeedsWidth = 940;
+    /// <summary>The page content keeps at least this width. Earl gets smaller first, then steps out.</summary>
+    private const double ContentMinWidth = 560;
 
     private readonly Dictionary<FrameworkElement, Thickness> _sidebarMargins = new();
     private bool? _tallLayout;
-    private bool _earlRoom = true;
+    private int _earlSize = 3;
+    private readonly Dictionary<string, UIElement> _pageCache = new();
     private Page? _page;
     private WrapPanel? _settingsTheme;
 
@@ -119,19 +120,21 @@ public partial class MainWindow : Window
         Grid.SetColumnSpan(MainGrid, tall ? 2 : 1);
     }
 
-    private void Main_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        var room = e.NewSize.Width >= EarlNeedsWidth;
-        if (room == _earlRoom && e.PreviousSize.Width > 0) return;
-        _earlRoom = room;
-        UpdateEarlColumn();
-    }
+    private void Main_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateEarlColumn();
 
-    /// <summary>Earl has his own column. On a narrow page area he steps out, so he never covers the content.</summary>
+    /// <summary>
+    /// Earl has his own column and grows with the window, so a big window has no empty corner.
+    /// On a narrow page area he gets smaller, and then steps out, so he never covers the content.
+    /// </summary>
     private void UpdateEarlColumn()
     {
-        var show = App.Settings.ShowEarl && _earlRoom;
-        EarlColumn.Width = new GridLength(show ? 380 : 0);
+        var w = MainGrid.ActualWidth;
+        var h = MainGrid.ActualHeight;
+        var size = h > 0 ? Math.Clamp((int)(h / 190), 3, 6) : 3;
+        while (size > 3 && w - Controls.EarlCorner.ColumnWidth(size) < ContentMinWidth) size--;
+        var show = App.Settings.ShowEarl && (w <= 0 || w - Controls.EarlCorner.ColumnWidth(size) >= ContentMinWidth);
+        if (size != _earlSize) { _earlSize = size; Corner.SetSize(size); }
+        EarlColumn.Width = new GridLength(show ? Controls.EarlCorner.ColumnWidth(size) : 0);
         Corner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -168,15 +171,19 @@ public partial class MainWindow : Window
         PageTitle.Text = page.Name;
         PageLine.Text = page.Line;
         PageMore.Content = Ui.InfoMark(page.More);
-        PageBody.Content = SafeBuild(() => page.Name switch
-        {
-            "My devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and headsets", () => new DevicesView(Flow.Output))),
-            "Mic test" => Ui.Tabs(("Level and recording", () => new MicTestView(helper: false)), ("Mic level helper", () => new MicTestView(helper: true))),
-            "Speaker test" => Ui.Tabs(("Left and right", () => new SpeakerTestView())),
-            "Fix my problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
-            "App volumes" => Ui.Tabs(("Now playing", () => new AppVolumesView())),
-            _ => Ui.Tabs(("Look", BuildLook), ("Earl", BuildEarl), ("Logs and reports", BuildHelp), ("About", BuildAbout)),
-        });
+        // Each page is built once and kept, so switching back is instant. Its views read the shared sound state again
+        // when they show (Loaded), and a closed tab stops the mic.
+        if (!_pageCache.TryGetValue(page.Name, out var content))
+            _pageCache[page.Name] = content = SafeBuild(() => page.Name switch
+            {
+                "My devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and headsets", () => new DevicesView(Flow.Output))),
+                "Mic test" => Ui.Tabs(("Level and recording", () => new MicTestView(helper: false)), ("Mic level helper", () => new MicTestView(helper: true))),
+                "Speaker test" => Ui.Tabs(("Left and right", () => new SpeakerTestView())),
+                "Fix my problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
+                "App volumes" => Ui.Tabs(("Now playing", () => new AppVolumesView())),
+                _ => Ui.Tabs(("Look", BuildLook), ("Earl", BuildEarl), ("Logs and reports", BuildHelp), ("About", BuildAbout)),
+            });
+        PageBody.Content = content;
         if (sayHello && Corner.IsVisible) Corner.Say(EarlQuotes.ForTab(page.Name));
     }
 
@@ -195,8 +202,10 @@ public partial class MainWindow : Window
     private void UpdateUndo()
     {
         var last = Shell.Fixes?.LastChange;
-        UndoText.Text = last == null ? "No changes yet. You can undo every fix here." : "Last change: " + last.Done;
-        UndoButton.Visibility = last == null ? Visibility.Collapsed : Visibility.Visible;
+        UndoBar.Visibility = last == null ? Visibility.Collapsed : Visibility.Visible;
+        if (last == null) return;
+        var more = Shell.Fixes!.UndoCount - 1;
+        UndoText.Text = "Last change: " + last.Done + (more > 0 ? $" ({more} more before it)" : "");
     }
 
     private void OnUndo(object sender, RoutedEventArgs e) => Shell.UndoLast();

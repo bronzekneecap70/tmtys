@@ -252,7 +252,7 @@ public static class Diagnose
         var page = new Fix.OpenPage(flow == Flow.Input ? RecordingTab : PlaybackTab, "Open Windows sound devices");
         if (off.FirstOrDefault(d => d.State == DeviceState.TurnedOff) is { } disabled)
             return new Finding(FindingLevel.Problem, $"Your {kind} is turned off in Windows",
-                $"\"{disabled.Name}\" is turned off. In the window that opens, right-click it and click \"Enable\".", page);
+                $"\"{disabled.Name}\" is turned off. Click Turn on. You can undo it.", new Fix.TurnOn(disabled.Id, disabled.Name));
         if (off.FirstOrDefault(d => d.State == DeviceState.Unplugged) is { } unplugged)
             return new Finding(FindingLevel.Problem, $"Your {kind} is unplugged",
                 $"Windows sees \"{unplugged.Name}\", but nothing is plugged in. Plug it in firmly, or try another port.");

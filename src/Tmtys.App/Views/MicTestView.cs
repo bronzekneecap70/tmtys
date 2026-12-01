@@ -38,8 +38,8 @@ public sealed class MicTestView : StackPanel
         foreach (var e in new FrameworkElement[] { _bar, _status, _buttons })
             if (e.Parent is Panel old) old.Children.Remove(e);
         Children.Clear();
-        if (Shell.Audio is not { } audio) { Children.Add(Shell.NoAudioCard()); return; }
-        var device = audio.DefaultDevice(Flow.Input);
+        if (Shell.Audio is null) { Children.Add(Shell.NoAudioCard()); return; }
+        var device = Shell.Audio!.DefaultDevice(Flow.Input);
         if (device == null)
         {
             Children.Add(Ui.Card(Ui.Heading("No mic found"), Ui.Text("Plug in a mic or headset. If it is plugged in, go to Fix my problem > Nobody hears me.", muted: true)));
@@ -146,7 +146,7 @@ public sealed class MicTestView : StackPanel
             Shell.Say?.Invoke(verdict == MicVerdict.Good ? "You sound great. Very human. Like me." : "I have a tip for you, fellow human.");
 
             _buttons.Children.Clear();
-            var mic = Shell.Audio?.Read().DefaultInput;
+            var mic = (Shell.Audio == null ? null : Shell.Read().DefaultInput);
             if (mic?.Volume is { } v && MicLevel.SuggestedVolume(verdict, v) is { } suggested)
                 _buttons.Children.Add(Ui.Button($"Set mic volume to {Fix.Percent(suggested)}",
                     (_, _) => Shell.ApplyFix(new Fix.SetVolume(mic.Id, mic.Name, suggested)), main: true,

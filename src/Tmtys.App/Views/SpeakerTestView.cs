@@ -24,8 +24,8 @@ public sealed class SpeakerTestView : StackPanel
         foreach (var e in new FrameworkElement[] { _status, _buttons })
             if (e.Parent is Panel old) old.Children.Remove(e);
         Children.Clear();
-        if (Shell.Audio is not { } audio) { Children.Add(Shell.NoAudioCard()); return; }
-        var output = audio.Read().DefaultOutput;
+        if (Shell.Audio is null) { Children.Add(Shell.NoAudioCard()); return; }
+        var output = Shell.Read().DefaultOutput;
         if (output == null)
         {
             Children.Add(Ui.Card(Ui.Heading("No speaker or headset found"), Ui.Text("Plug one in. Then go to Fix my problem > I hear nothing.", muted: true)));
