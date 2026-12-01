@@ -47,7 +47,8 @@ public sealed class QuickCheckView : StackPanel
         if (Shell.Audio is null) { Children.Add(Shell.NoAudioCard()); return; }
         _last = findings;
 
-        var start = Ui.Button(findings == null ? "Start Quick Check" : "Check again", async (_, _) => await RunAsync(), main: true,
+        var oneClick = findings?.Where(f => f.Level == FindingLevel.Problem && f.Fix is { } x && x is not Fix.OpenPage).Select(f => f.Fix!).ToList() ?? new List<Fix>();
+        var start = Ui.Button(findings == null ? "Start Quick Check" : "Check again", async (_, _) => await RunAsync(), main: oneClick.Count < 2,
             tooltip: "Listens to your mic for 3 seconds (only the level, nothing is saved), then checks your sound settings.");
         if (findings == null)
         {
@@ -62,7 +63,11 @@ public sealed class QuickCheckView : StackPanel
         var tag = ready ? Ui.Tag("READY", "PopGreenBrush", "No problem found in Windows. Your mic hears you and your sound is on.")
                         : Ui.Tag("NOT READY", "PopRedBrush", "Something stops your mic or your sound. Fix the lines below from the top.");
         var line = ready ? "All good. Have fun." : problems == 1 ? "I found 1 problem. Click its button to fix it." : $"I found {problems} problems. Fix them from the top.";
-        Children.Add(Ui.Card(Ui.Row(tag, Ui.Text(line, 15, bold: true)), Ui.Row(start)));
+        var buttons = Ui.Row(start);
+        if (oneClick.Count > 1)
+            buttons.Children.Insert(0, Ui.Button($"Fix all ({oneClick.Count})", (_, _) => Shell.ApplyAll(oneClick), main: true,
+                tooltip: "Does every fix below in one click. Windows pages are not opened. The blue Undo button puts the changes back, one at a time."));
+        Children.Add(Ui.Card(Ui.Row(tag, Ui.Text(line, 15, bold: true)), buttons));
 
         foreach (var f in findings.Where(f => f.Level == FindingLevel.Problem)) Children.Add(FindingCard.Build(f));
         var ok = findings.Where(f => f.Level == FindingLevel.Ok).ToList();

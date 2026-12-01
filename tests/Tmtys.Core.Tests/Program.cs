@@ -201,6 +201,8 @@ static class Tests
         var loud = Diagnose.Quick(Snap(Mic(vol: 0.9f), Spk()), new LevelStats(1.0, 0.4, 0.02));
         Check(loud.First(x => x.Title.Contains("too loud")).Fix is Fix.SetVolume { Volume: < 0.9f }, "too loud: fix turns the mic down");
         Check(Diagnose.IsReady(Diagnose.Quick(Snap(Mic(), Spk()), null)), "no mic level (could not listen): still works");
+        var fixes = muted.Where(x => x.Fix is { } fx && fx is not Fix.OpenPage).Select(x => x.Fix!).ToList();
+        Check(fixes.Count == 2 && fixes.Distinct().Count() == 2, "Fix all: two different one-click fixes (unmute mic, sound up)");
     }
 
     public static void MutedMicIsFoundAndFixable()

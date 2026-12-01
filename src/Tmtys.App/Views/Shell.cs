@@ -88,6 +88,36 @@ public static class Shell
         }
     }
 
+    /// <summary>
+    /// "Fix all" (Quick Check): does every one-click fix in order, then shows ONE pop-up that lists what changed.
+    /// Windows pages are not opened. Each fix is saved for Undo on its own (the blue button undoes them one by one).
+    /// </summary>
+    public static void ApplyAll(IEnumerable<Fix> fixes)
+    {
+        if (Fixes == null) return;
+        var done = new List<string>();
+        var failed = new List<string>();
+        foreach (var fix in fixes.Where(f => f is not Fix.OpenPage).Distinct())
+        {
+            try
+            {
+                if (Fixes.Apply(fix) is { } result) done.Add("• " + result.Done);
+                Services.Log.Info("Fix all: " + fix.GetType().Name);
+            }
+            catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
+            {
+                failed.Add($"• {fix.Button}: Windows said: {ex.Message}");
+            }
+        }
+        RaiseChanged();
+        UndoChanged?.Invoke();
+        if (Owner == null || done.Count + failed.Count == 0) return;
+        Say?.Invoke("All fixed. Like a normal human with normal hands. Two of them.");
+        var text = (done.Count > 0 ? "Changed:\n" + string.Join("\n", done) + "\n\nClick the blue \"Undo\" button to put the changes back, one at a time." : "") +
+                   (failed.Count > 0 ? (done.Count > 0 ? "\n\n" : "") + "Windows did not allow:\n" + string.Join("\n", failed) : "");
+        MessageDialog.Show(Owner, done.Count > 0 ? "Done" : "Windows did not allow the change", text);
+    }
+
     public static void UndoLast()
     {
         if (Fixes == null) return;

@@ -13,7 +13,7 @@ Not released yet.
 
 ## What it does
 
-- **Quick Check**: one click before a game or a call. Listens to the mic level for 3 seconds (nothing is saved), checks mute, volume, mic privacy and chat devices, then says Ready or lists the problems with Fix buttons.
+- **Quick Check**: one click before a game or a call. Listens to the mic level for 3 seconds (nothing is saved), checks mute, volume, mic privacy and chat devices, then says Ready or lists the problems with Fix buttons and a "Fix all" button.
 - **My Devices**: your mics, speakers and headsets, which one Windows uses, "Use this one", "Unmute".
 - **Mic Test**: live level bar, record 5 seconds and hear it back, and the Mic Level Helper.
 - **Headphone Test**: a sound from 6 places (left, right, front, back, up, down), with a test volume slider. Real 3D with Windows spatial sound, a stereo estimate without it.
