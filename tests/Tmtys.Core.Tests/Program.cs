@@ -92,7 +92,7 @@ static class Tests
         foreach (var d in Enum.GetValues<Direction>())
         {
             var s = Directions.Make(d, rate, 2);
-            Check(s.Length > rate && s.All(v => Math.Abs(v) <= 0.301f), $"{d}: length and level");
+            Check(s.Length > rate && s.All(v => Math.Abs(v) <= 0.201f), $"{d}: length and soft level");
             Check(Directions.Names.ContainsKey(d), $"{d}: has a name");
         }
         var left = Directions.Make(Direction.Left, rate, 2);
@@ -103,6 +103,8 @@ static class Tests
         Check(Bright(Direction.Back) < Bright(Direction.Front), "behind is darker than in front");
         Check(Bright(Direction.Down) < Bright(Direction.Up), "below is darker than above");
         Check(!Directions.IsEstimate(Direction.Left) && Directions.IsEstimate(Direction.Up), "only up/down/front/back are estimates");
+        var chime = Directions.Chime(rate);
+        Check(chime.Max(Math.Abs) <= 1.0001 && Math.Abs(chime[0]) < 0.01 && Math.Abs(chime[^1]) < 0.01, "the chime starts and ends softly (no clicks)");
     }
 
     public static void MascotIsAQuarterOfTheWindowHeight()

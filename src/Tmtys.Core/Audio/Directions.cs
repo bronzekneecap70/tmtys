@@ -6,7 +6,7 @@ public enum Direction { Left, Right, Front, Back, Up, Down }
 /// <summary>
 /// Test sounds for the headphone test on normal stereo ("fake 3D"). Left and right are exact. Front, back, up and
 /// down use the small sound color changes that the outer ear makes (no head-tracking, no personal ear data),
-/// so many people hear them, but not all. Short noise bursts carry these cues better than a beep.
+/// so many people hear them, but not all. A chime with soft overtones carries these cues and stays gentle.
 /// </summary>
 public static class Directions
 {
@@ -23,31 +23,50 @@ public static class Directions
     /// <summary>True for the places that plain stereo can only fake (see the class note).</summary>
     public static bool IsEstimate(Direction d) => d is not (Direction.Left or Direction.Right);
 
-    /// <summary>Three soft noise bursts (no direction), values -1..1. Windows spatial sound places this sound itself.</summary>
-    public static double[] Bursts(int sampleRate)
+    /// <summary>
+    /// A soft three-note chime (C, E, G), values -1..1, no direction. Each note is a bell-like tone with quiet
+    /// overtones up to about 8 kHz: the overtones carry the front/back/up/down cues, but the sound stays gentle
+    /// (no noise, no hard edges). Windows spatial sound places this sound itself.
+    /// </summary>
+    public static double[] Chime(int sampleRate)
     {
-        const double burst = 0.18, gap = 0.12;
-        const int bursts = 3;
-        var frames = (int)(sampleRate * (bursts * burst + (bursts - 1) * gap));
-        var rng = new Random(7); // the same sound every time
+        double[] notes = { 523.25, 659.25, 783.99 };
+        const double note = 0.30, gap = 0.06;
+        // Overtone number and its level: the high ones are quiet and fade fast, like a soft mallet on a bell.
+        (int k, double level)[] partials = { (1, 1.0), (2, 0.45), (3, 0.25), (4, 0.15), (6, 0.08), (8, 0.05), (12, 0.03), (16, 0.02) };
+        var frames = (int)(sampleRate * (notes.Length * note + (notes.Length - 1) * gap));
         var mono = new double[frames];
-        var on = (int)(sampleRate * burst);
-        var period = (int)(sampleRate * (burst + gap));
-        var fade = Math.Max(1, (int)(sampleRate * 0.01));
-        for (var i = 0; i < frames; i++)
+        var on = (int)(sampleRate * note);
+        var period = (int)(sampleRate * (note + gap));
+        var attack = sampleRate * 0.006;
+        var release = sampleRate * 0.03;
+        for (var n = 0; n < notes.Length; n++)
         {
-            var t = i % period;
-            if (t >= on) continue;
-            var env = Math.Min(1.0, Math.Min(t, on - 1 - t) / (double)fade);
-            mono[i] = (rng.NextDouble() * 2 - 1) * env;
+            for (var t = 0; t < on; t++)
+            {
+                var i = n * period + t;
+                if (i >= frames) break;
+                var sec = t / (double)sampleRate;
+                var env = Math.Min(1.0, t / attack) * Math.Min(1.0, (on - 1 - t) / release);
+                var v = 0.0;
+                foreach (var (k, level) in partials)
+                {
+                    var f = notes[n] * k;
+                    if (f > sampleRate * 0.45) continue;
+                    v += level * Math.Exp(-sec * (4 + 2.5 * k)) * Math.Sin(2 * Math.PI * f * sec);
+                }
+                mono[i] = v * env;
+            }
         }
+        var peak = mono.Max(Math.Abs);
+        for (var i = 0; i < frames; i++) mono[i] /= peak;
         return mono;
     }
 
-    /// <summary>Three soft noise bursts from one place, on normal stereo. Interleaved float samples; only channels 0 and 1 are used.</summary>
-    public static float[] Make(Direction direction, int sampleRate, int channels, float amplitude = 0.3f)
+    /// <summary>The soft chime from one place, on normal stereo. Interleaved float samples; only channels 0 and 1 are used.</summary>
+    public static float[] Make(Direction direction, int sampleRate, int channels, float amplitude = 0.2f)
     {
-        var mono = Bursts(sampleRate);
+        var mono = Chime(sampleRate);
         var frames = mono.Length;
 
         double[] left, right;

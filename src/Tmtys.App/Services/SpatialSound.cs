@@ -68,7 +68,7 @@ public static class SpatialSound
     }
 
     /// <summary>Plays the test bursts from one place through Windows spatial sound. Runs on its own thread.</summary>
-    public static Task PlayAsync(string deviceId, Direction direction, float amplitude = 0.3f)
+    public static Task PlayAsync(string deviceId, Direction direction, float amplitude = 0.2f)
     {
         var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
@@ -88,7 +88,7 @@ public static class SpatialSound
         var mask = speakers.Aggregate((ObjectType)0, (a, b) => a | b);
 
         // Each speaker gets the same sound; with several speakers the level is split, so the total stays the same.
-        var mono = Directions.Bursts(SampleRate);
+        var mono = Directions.Chime(SampleRate);
         var gain = amplitude / Math.Sqrt(speakers.Length);
         var samples = mono.Select(v => (float)(v * gain)).ToArray();
 
