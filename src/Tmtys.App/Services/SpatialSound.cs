@@ -50,8 +50,21 @@ public static class SpatialSound
     private static readonly Guid RenderStreamId = new("bab5f473-b423-477b-85f5-b5a332a04153");
     private static readonly Guid ClientId = new("bbf8e066-aaaa-49be-9a4d-fd2a858ea27f");
 
-    /// <summary>True when spatial sound is on for this output device and it can make this place.</summary>
+    /// <summary>
+    /// True when spatial sound is on for this output device and it can make this place.
+    /// The spatial sound client lives in the multi-threaded COM apartment only: from the UI thread the cast to
+    /// ISpatialAudioClient fails ("Specified cast is not valid"). So the check runs on its own MTA thread.
+    /// </summary>
     public static bool IsOn(string deviceId, Direction direction)
+    {
+        var result = false;
+        var thread = new Thread(() => result = IsOnHere(deviceId, direction)) { IsBackground = true, Name = "Spatial sound check" };
+        thread.SetApartmentState(ApartmentState.MTA);
+        thread.Start();
+        return thread.Join(TimeSpan.FromSeconds(3)) && result;
+    }
+
+    private static bool IsOnHere(string deviceId, Direction direction)
     {
         try
         {
@@ -60,7 +73,7 @@ public static class SpatialSound
             var need = Speakers(direction, session.Native).Aggregate((ObjectType)0, (a, b) => a | b);
             return (session.Native & need) == need;
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or EntryPointNotFoundException)
+        catch (Exception ex) when (ex is not OutOfMemoryException) // own thread: an error here must never close the program
         {
             Log.Warn("Spatial sound check: " + ex.Message);
             return false;
