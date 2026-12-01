@@ -42,11 +42,12 @@
             </Canvas>
         </Grid>
 
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,4,8,0">
-            <c:PixelSprite x:Name="Ufo" Frame="ufo_a" Scale="2" VerticalAlignment="Bottom" Margin="0,0,4,0"
+        <!-- The UFO is big (Earl fits in it) and stands in the background. Earl stands in front of it, on the right. -->
+        <Grid HorizontalAlignment="Right" Margin="0,4,8,0">
+            <c:PixelSprite x:Name="Ufo" Frame="ufo_a" Scale="7" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,36,0" Opacity="0.92"
                            Cursor="Hand" ToolTip="A food truck. Under a tarp. Definitely not a UFO. Click it."/>
-            <c:PixelSprite x:Name="Earl" Frame="earl_ok" Scale="3" VerticalAlignment="Bottom"
+            <c:PixelSprite x:Name="Earl" Frame="earl_ok" Scale="3" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                            Cursor="Hand" ToolTip="Earl E. Adopter, a totally normal human. Click him for a new saying."/>
-        </StackPanel>
+        </Grid>
     </StackPanel>
 </UserControl>

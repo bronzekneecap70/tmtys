@@ -90,7 +90,7 @@ public static class Ui
             var item = new TabItem { Header = header };
             var b = build;
             // Build the content when the tab opens, so a closed tab does not use the mic or the speakers.
-            item.Content = new ContentControl { Focusable = false };
+            item.Content = new ContentControl { Focusable = false, VerticalAlignment = VerticalAlignment.Top };
             control.Items.Add(item);
             item.Tag = b;
         }

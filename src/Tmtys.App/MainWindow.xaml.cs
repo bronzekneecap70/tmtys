@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using Tmtys.Core;
@@ -12,7 +13,7 @@ namespace Tmtys.App;
 public partial class MainWindow : Window
 {
     /// <summary>Under this page width, Earl steps out so the content and the buttons keep their space.</summary>
-    private const double EarlNeedsWidth = 860;
+    private const double EarlNeedsWidth = 940;
 
     private readonly Dictionary<FrameworkElement, Thickness> _sidebarMargins = new();
     private bool? _tallLayout;
@@ -56,6 +57,14 @@ public partial class MainWindow : Window
         var area = SystemParameters.WorkArea;
         Width = Math.Max(MinWidth, Math.Min(Width, area.Width * 0.94));
         Height = Math.Max(MinHeight, Math.Min(Height, area.Height * 0.92));
+        // Layout check: "--window=760x1300" opens at that size (for the windowed, wide and tall screenshots).
+        var size = Environment.GetCommandLineArgs().Select(a => Regex.Match(a, @"^--window=(\d{3,4})x(\d{3,4})$")).FirstOrDefault(m => m.Success);
+        if (size != null)
+        {
+            Width = Math.Max(MinWidth, Math.Min(int.Parse(size.Groups[1].Value), area.Width));
+            Height = Math.Max(MinHeight, Math.Min(int.Parse(size.Groups[2].Value), area.Height));
+            Log.Info($"Layout check size: {(int)Width}x{(int)Height}");
+        }
         Left = area.Left + (area.Width - Width) / 2;
         Top = area.Top + (area.Height - Height) / 2;
     }
@@ -121,7 +130,7 @@ public partial class MainWindow : Window
     private void UpdateEarlColumn()
     {
         var show = App.Settings.ShowEarl && _earlRoom;
-        EarlColumn.Width = new GridLength(show ? 310 : 0);
+        EarlColumn.Width = new GridLength(show ? 380 : 0);
         Corner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
     }
 

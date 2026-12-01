@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:c="clr-namespace:Tmtys.App.Controls"
         Title="Take Me To Your Speaker" Width="1240" Height="800" MinWidth="560" MinHeight="560"
-        Background="{DynamicResource BgBrush}" Icon="pack://application:,,,/Assets/app.ico"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}" Icon="pack://application:,,,/Assets/app.ico"
         WindowStartupLocation="Manual" UseLayoutRounding="True">
     <DockPanel>
         <!-- The 70s stripe: red, yellow, green, blue -->
@@ -84,7 +84,7 @@
             <Grid x:Name="MainGrid" Grid.Column="1" Grid.RowSpan="2" SizeChanged="Main_SizeChanged">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
-                    <ColumnDefinition x:Name="EarlColumn" Width="310"/>
+                    <ColumnDefinition x:Name="EarlColumn" Width="380"/>
                 </Grid.ColumnDefinitions>
 
                 <Grid Grid.Column="0" Margin="28,20,20,14">

@@ -13,8 +13,8 @@
         <FontFamily x:Key="TitleFont">pack://application:,,,/Assets/Fonts/#Righteous</FontFamily>
         <FontFamily x:Key="BodyFont">Segoe UI</FontFamily>
 
+        <!-- No Foreground here: text takes its color from its parent (window TextBrush, button OnAccentBrush, ...). -->
         <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
             <Setter Property="FontFamily" Value="{StaticResource BodyFont}"/>
             <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>

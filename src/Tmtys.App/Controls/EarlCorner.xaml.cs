@@ -49,7 +49,7 @@ public partial class EarlCorner : UserControl
     public void SetCompact(bool compact)
     {
         Earl.Scale = compact ? 2 : 3;
-        Ufo.Scale = compact ? 1 : 2;
+        Ufo.Scale = compact ? 5 : 7;
         BubbleText.Width = compact ? 190 : 250;
         BubbleText.FontSize = compact ? 12 : 13;
     }
