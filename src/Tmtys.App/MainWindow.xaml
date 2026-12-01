@@ -96,7 +96,7 @@
 
                     <StackPanel Grid.Row="0" Margin="0,0,0,12">
                         <TextBlock x:Name="PageTitle" Style="{StaticResource TitleText}" FontSize="28" TextWrapping="Wrap"/>
-                        <DockPanel Margin="0,4,0,0">
+                        <DockPanel x:Name="PageLineRow" Margin="0,4,0,0">
                             <ContentControl x:Name="PageMore" DockPanel.Dock="Right" Focusable="False" VerticalAlignment="Top"/>
                             <TextBlock x:Name="PageLine" Foreground="{DynamicResource MutedBrush}" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"/>
                         </DockPanel>

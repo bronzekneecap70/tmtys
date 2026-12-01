@@ -175,12 +175,13 @@ public partial class MainWindow : Window
         PageTitle.Text = page.Name;
         PageLine.Text = page.Line;
         PageMore.Content = Ui.InfoMark(page.More);
+        PageLineRow.Visibility = page.ShowLine ? Visibility.Visible : Visibility.Collapsed;
         // Each page is built once and kept, so switching back is instant. Its views read the shared sound state again
         // when they show (Loaded), and a closed tab stops the mic.
         if (!_pageCache.TryGetValue(page.Name, out var content))
             _pageCache[page.Name] = content = SafeBuild(() => page.Name switch
             {
-                "Quick Check" => Ui.Tabs(("Before You Play", () => new QuickCheckView())),
+                "Quick Check" => new QuickCheckView(), // one view: a single tab button would only repeat the page name
                 "My Devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and Headsets", () => new DevicesView(Flow.Output))),
                 "Mic Test" => Ui.Tabs(("Level and Recording", () => new MicTestView(helper: false)), ("Mic Level Helper", () => new MicTestView(helper: true))),
                 "Headphone Test" => Ui.Tabs(("6 Places", () => new HeadphoneTestView())),

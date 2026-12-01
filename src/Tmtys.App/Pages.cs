@@ -2,16 +2,17 @@ namespace Tmtys.App;
 
 /// <summary>
 /// One page: its name, its pop color, one short line under the title, and the details for the ⓘ hover mark.
+/// ShowLine false: the page's first card already says it (the line is still the sidebar tooltip).
 /// Settings is not a sidebar tab: the gear next to the Online/Offline sign opens it.
 /// </summary>
-public sealed record Page(string Name, string Pop, string Line, string More);
+public sealed record Page(string Name, string Pop, string Line, string More, bool ShowLine = true);
 
 public static class Pages
 {
     public static readonly IReadOnlyList<Page> All = new[]
     {
         new Page("Quick Check", "PopGreenBrush", "One click before a game or a call: are your mic and sound ready?",
-            "Listens to your mic for 3 seconds (only the level, nothing is saved) and checks mute, volume, the mic privacy setting and the devices for chat apps. Fixes happen only after you click, with Undo."),
+            "Listens to your mic for 3 seconds (only the level, nothing is saved) and checks mute, volume, the mic privacy setting and the devices for chat apps. Fixes happen only after you click, with Undo.", ShowLine: false),
         new Page("My Devices", "PopRedBrush", "Your mics and speakers. Pick the one Windows uses.",
             "Windows uses one default mic and one default speaker or headset. \"Use this one\" changes the default. You can undo it."),
         new Page("Mic Test", "PopYellowBrush", "Talk, see the level, and hear yourself back.",

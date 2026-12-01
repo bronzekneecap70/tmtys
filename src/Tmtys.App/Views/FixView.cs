@@ -48,7 +48,8 @@ public sealed class FixView : StackPanel
 /// <summary>One result line as a card: the level tag, the title, the text and the fix button (Fix My Problem and Quick Check).</summary>
 public static class FindingCard
 {
-    public static Border Build(Finding f)
+    /// <param name="extra">One more button after the fix button (Quick Check: "Ignore").</param>
+    public static Border Build(Finding f, Button? extra = null)
     {
         var (tag, pop, tip) = f.Level switch
         {
@@ -57,12 +58,15 @@ public static class FindingCard
             _ => ("OK", "PopGreenBrush", "This is fine."),
         };
         var card = Ui.Card(Ui.Row(Ui.Tag(tag, pop, tip), Ui.Text(f.Title, 15, bold: true)), Ui.Text(f.Text, 13, muted: true));
+        var buttons = Ui.Row();
         if (f.Fix is { } fix)
         {
             var label = fix is Fix.OpenPage p ? p.Label : fix.Button;
-            ((StackPanel)card.Child).Children.Add(Ui.Row(Ui.Button(label, (_, _) => Shell.ApplyFix(fix), main: fix is not Fix.OpenPage,
-                tooltip: fix is Fix.OpenPage ? "Opens a Windows page. I change nothing there." : "One click. You can undo it with the blue Undo button.")));
+            buttons.Children.Add(Ui.Button(label, (_, _) => Shell.ApplyFix(fix), main: fix is not Fix.OpenPage,
+                tooltip: fix is Fix.OpenPage ? "Opens a Windows page. I change nothing there." : "One click. You can undo it with the blue Undo button."));
         }
+        if (extra != null) buttons.Children.Add(extra);
+        if (buttons.Children.Count > 0) ((StackPanel)card.Child).Children.Add(buttons);
         return card;
     }
 }

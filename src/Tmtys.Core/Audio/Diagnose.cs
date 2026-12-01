@@ -75,7 +75,11 @@ public static class Diagnose
         return f.OrderBy(x => x.Level == FindingLevel.Problem ? 0 : 1).ToList();
     }
 
-    public static bool IsReady(IEnumerable<Finding> findings) => findings.All(x => x.Level != FindingLevel.Problem);
+    public static bool IsReady(IEnumerable<Finding> findings) => IsReady(findings, Array.Empty<string>());
+
+    /// <summary>Ready when every problem is fixed or the user chose to ignore it (Quick Check "Ignore" button).</summary>
+    public static bool IsReady(IEnumerable<Finding> findings, IReadOnlyCollection<string> ignored) =>
+        findings.All(x => x.Level != FindingLevel.Problem || ignored.Contains(x.Title));
 
     /// <summary>The 3-second level: the user says something. Silence, too quiet, too loud, or good.</summary>
     public static Finding Voice(AudioDevice mic, LevelStats voice)

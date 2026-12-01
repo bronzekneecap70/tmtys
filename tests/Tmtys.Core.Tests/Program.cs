@@ -137,7 +137,7 @@ static class Tests
     public static void TabNamesAreWrittenLikeTitles()
     {
         // Sidebar tabs, sub-tabs (MainWindow.ShowPage) and the problem tabs.
-        var subTabs = new[] { "Before You Play", "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Now Playing",
+        var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Now Playing",
             "Look", "Earl", "Logs and Reports", "About" };
         foreach (var t in Tabs.Concat(subTabs).Concat(Diagnose.Names.Values))
             Check(Titles.IsTitleCase(t), $"\"{t}\" is written like a title");
@@ -203,6 +203,9 @@ static class Tests
         Check(Diagnose.IsReady(Diagnose.Quick(Snap(Mic(), Spk()), null)), "no mic level (could not listen): still works");
         var fixes = muted.Where(x => x.Fix is { } fx && fx is not Fix.OpenPage).Select(x => x.Fix!).ToList();
         Check(fixes.Count == 2 && fixes.Distinct().Count() == 2, "Fix all: two different one-click fixes (unmute mic, sound up)");
+        var problems = muted.Where(x => x.Level == FindingLevel.Problem).Select(x => x.Title).ToList();
+        Check(!Diagnose.IsReady(muted, problems.Take(1).ToList()), "one problem ignored, one left: not ready");
+        Check(Diagnose.IsReady(muted, problems), "all problems ignored: ready");
     }
 
     public static void MutedMicIsFoundAndFixable()

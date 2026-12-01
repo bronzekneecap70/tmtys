@@ -45,6 +45,9 @@ public sealed class AppSettings
     /// <summary>Holiday costumes for Earl (PC clock only). The user can turn them off.</summary>
     public bool HolidayCostumes { get; set; } = true;
 
+    /// <summary>Quick Check problems the user ignores (by title). They do not stop "ready". Saved on this PC only.</summary>
+    public List<string> IgnoredChecks { get; set; } = new();
+
     /// <summary>Loudness of the program's own test sounds, 5 to 100 percent (Windows volume is not changed).</summary>
     public int TestVolume { get; set; } = 50;
 
