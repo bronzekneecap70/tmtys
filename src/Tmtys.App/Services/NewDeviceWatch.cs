@@ -18,10 +18,30 @@ public static class NewDeviceWatch
             App.SaveSettings();
         }
         _ready = NewDevices.ReadyIds(Shell.Read());
+        RememberDefaults(Shell.Read());
         Shell.AudioChanged += Check;
     }
 
     private static HashSet<string> _ready = new();
+    private static string? _defaultIn, _defaultOut;
+
+    private static void RememberDefaults(AudioSnapshot s)
+    {
+        _defaultIn = s.DefaultInput?.Id;
+        _defaultOut = s.DefaultOutput?.Id;
+    }
+
+    /// <summary>The device in use was unplugged: a short note says what Windows uses now.</summary>
+    private static void UnplugNote(AudioSnapshot now)
+    {
+        var output = NewDevices.MovedAfterUnplug(_defaultOut, now, Flow.Output);
+        var input = NewDevices.MovedAfterUnplug(_defaultIn, now, Flow.Input);
+        RememberDefaults(now);
+        if (!App.Settings.UnplugNote || output == null && input == null) return;
+        Log.Info("Unplug note");
+        var lines = new[] { output == null ? null : "Sound: " + output.Name, input == null ? null : "Mic: " + input.Name }.Where(l => l != null);
+        MuteSign.Show("UNPLUGGED", "Windows now uses:\n" + string.Join("\n", lines), "PopBlueBrush", 5);
+    }
 
     /// <summary>"Ask again": only the devices that are plugged in now stay seen.</summary>
     public static void ForgetUnplugged()
@@ -38,6 +58,7 @@ public static class NewDeviceWatch
     {
         var seen = App.Settings.SeenDevices ??= new List<string>();
         var now = Shell.Read();
+        UnplugNote(now);
         var pluggedIn = NewDevices.FindPluggedIn(_ready, now);
         _ready = NewDevices.ReadyIds(now);
         var unseen = NewDevices.Unseen(now, seen);

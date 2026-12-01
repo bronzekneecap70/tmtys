@@ -63,6 +63,15 @@ public partial class App : Application
         };
         TaskScheduler.UnobservedTaskException += (_, args) => { args.SetObserved(); Remember(args.Exception); };
         base.OnStartup(e);
+        // "Start with Windows" starts the program hidden in the tray: the window exists (mute key, tray icon) but is not shown.
+        if (e.Args.Contains("--tray") && Tmtys.App.MainWindow.ScreenshotFolder == null)
+        {
+            StartupUri = null;
+            var window = new Tmtys.App.MainWindow();
+            MainWindow = window;
+            new WindowInteropHelper(window).EnsureHandle();
+            Services.Log.Info("Started in the tray");
+        }
     }
 
     public static void Remember(Exception ex)

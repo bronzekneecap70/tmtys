@@ -22,8 +22,8 @@ Not released yet.
 - **Fix My Problem**: Nobody Hears Me, I Hear Nothing, Too Quiet, Echo, Friends Hear My Game.
 - **App Volumes**: the volume of each app that plays sound now.
 - **Mute key**: Ctrl+Alt+M (change it in Settings > Mute Key) mutes and unmutes your mic in every app and game. A soft beep and a small "MIC MUTED" / "MIC ON" sign show the new state (both can be turned off). It never takes the focus from your game.
-- **New device card**: when you plug in a mic, speaker or headset for the first time and Windows does not use it, a small card asks "Use it" or "Not now" (bottom-right, closes after 20 seconds, Undo works). Settings > New Device Notifications: on/off, first time only or every time, close time, forget unplugged devices.
-- **Tray icon**: the X button hides the window in the tray, so the mute key keeps working (can be turned off). Click the icon to open; right-click to mute, pick a mic or a speaker, or quit. A red dot shows a muted mic. Only one copy runs: a second start opens the first window. The power button next to the gear quits fully.
+- **New device card**: when you plug in a mic, speaker or headset for the first time and Windows does not use it, a small card asks "Use it" or "Not now" (bottom-right, closes after 20 seconds, Undo works). When the device in use is unplugged, a short note says what Windows uses now. Settings > New Device Notifications: on/off, first time only or every time, close time, forget unplugged devices.
+- **Tray icon**: the X button hides the window in the tray, so the mute key keeps working (can be turned off). Click the icon to open; right-click to mute, pick a mic or a speaker, or quit. A red dot shows a muted mic. Only one copy runs: a second start opens the first window. The power button next to the gear quits fully. "Start with Windows" (off by default) puts a shortcut in your own Startup folder and starts in the tray.
 - Every change has an Undo button at the bottom.
 - **Settings** (gear next to the Online/Offline sign): theme (Same as Windows, Light, Dark), Earl, logs,
   Report a bug, Request a feature, About.

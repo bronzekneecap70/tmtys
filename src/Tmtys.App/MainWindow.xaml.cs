@@ -52,6 +52,7 @@ public partial class MainWindow : Window
                 if (!MuteKey.Start(this)) _muteKeyBusy = true;
                 _tray = new Tray(this, Quit);
                 NewDeviceWatch.Start();
+                StartWithWindows.Refresh();
             };
         }
     }
@@ -403,8 +404,25 @@ public partial class MainWindow : Window
             Switch("Show a small sign", App.Settings.MuteSign, "\"MIC MUTED\" or \"MIC ON\" for 2 seconds in the bottom-right corner. It never takes the focus from your game.", v => App.Settings.MuteSign = v)));
         panel.Children.Add(Ui.Card(Ui.Heading("Tray icon"),
             Ui.Short("The X button hides me in the tray.", "Then the mute key keeps working. Click the tray icon to open the window. Right-click it to mute the mic, pick a mic or a speaker, or quit. A red dot shows a muted mic."),
-            Switch("Stay in the tray when I close the window", App.Settings.StayInTray, "Off: the X button closes the program, and the mute key stops.", v => App.Settings.StayInTray = v, 4)));
+            Switch("Stay in the tray when I close the window", App.Settings.StayInTray, "Off: the X button closes the program, and the mute key stops.", v => App.Settings.StayInTray = v, 4),
+            StartSwitch()));
         return panel;
+    }
+
+    /// <summary>Start with Windows (off by default): a shortcut in the user's Startup folder, the program starts in the tray.</summary>
+    private CheckBox StartSwitch()
+    {
+        var c = new CheckBox { Style = (Style)FindResource("Switch"), Content = "Start with Windows (in the tray)", IsChecked = StartWithWindows.IsOn, Margin = new Thickness(0, 8, 0, 0),
+            ToolTip = "A shortcut in your own Startup folder. No admin. Then the mute key works from the start. Off removes the shortcut." };
+        c.Click += (_, _) =>
+        {
+            if (!StartWithWindows.Set(c.IsChecked == true))
+            {
+                c.IsChecked = StartWithWindows.IsOn;
+                MessageDialog.Show(this, "Not changed", "Windows did not let me change the Startup folder. Nothing was changed.");
+            }
+        };
+        return c;
     }
 
     private UIElement BuildNewDevices()
@@ -445,7 +463,8 @@ public partial class MainWindow : Window
         var panel = new StackPanel();
         panel.Children.Add(Ui.Card(Ui.Heading("New device card"),
             Ui.Short("A new mic or headset? I ask if Windows should use it.", "A small card in the bottom-right corner: \"Use it\" or \"Not now\". Only when Windows does not use the device. It shows also when my window is in the tray, and it does not take the focus from your game. \"Use it\" has an Undo."),
-            Switch("Ask when I plug in a device", App.Settings.NewDeviceCard, "Off: no card. Nothing else changes.", v => App.Settings.NewDeviceCard = v, 4)));
+            Switch("Ask when I plug in a device", App.Settings.NewDeviceCard, "Off: no card. Nothing else changes.", v => App.Settings.NewDeviceCard = v, 4),
+            Switch("Show a note when I unplug a device", App.Settings.UnplugNote, "When the device in use is unplugged, Windows picks another one by itself. A short note in the corner tells you which one.", v => App.Settings.UnplugNote = v)));
         panel.Children.Add(Ui.Card(Ui.Heading("When to ask"), when));
         panel.Children.Add(Ui.Card(Ui.Heading("Close the card by itself"), close));
         panel.Children.Add(Ui.Card(Ui.Heading("Ask again"),

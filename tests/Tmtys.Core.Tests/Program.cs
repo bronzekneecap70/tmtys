@@ -235,6 +235,9 @@ static class Tests
         Check(NewDevices.Title(new[] { Mic(id: "m2", def: false) }) == "New mic", "title for one mic");
         var before = NewDevices.ReadyIds(Snap(Mic(), Spk()));
         Check(NewDevices.FindPluggedIn(before, now).Count == 2 && NewDevices.FindPluggedIn(NewDevices.ReadyIds(now), now).Count == 0, "every-time mode: plugged in again is asked, no change is not");
+        var unplugged = Snap(Mic(), Spk(def: true), Spk(id: "hs2", def: false, ff: FormFactor.Headset) with { State = DeviceState.Unplugged });
+        Check(NewDevices.MovedAfterUnplug("hs2", unplugged, Flow.Output)?.Id == "spk", "headset unplugged: note says Windows uses the speakers now");
+        Check(NewDevices.MovedAfterUnplug("hs2", Snap(Mic(), Spk(def: true), Spk(id: "hs2", def: false)), Flow.Output) == null, "user picked another device (old one still there): no note");
     }
 
     public static void MutedMicIsFoundAndFixable()

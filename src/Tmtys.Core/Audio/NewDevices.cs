@@ -26,6 +26,19 @@ public static class NewDevices
         now.Devices.Where(d => d.IsReady && !readyBefore.Contains(d.Id) && !d.IsDefault)
             .OrderBy(d => d.Flow == Flow.Output ? 0 : 1).ToList();
 
+    /// <summary>
+    /// Unplug note: the device Windows used for this direction is gone (not ready), and Windows now uses another one.
+    /// Returns the new device, or null when nothing like that happened.
+    /// </summary>
+    public static AudioDevice? MovedAfterUnplug(string? oldDefaultId, AudioSnapshot now, Flow flow)
+    {
+        if (oldDefaultId == null) return null;
+        var current = now.Devices.FirstOrDefault(d => d.Flow == flow && d.IsDefault && d.IsReady);
+        if (current == null || current.Id == oldDefaultId) return null;
+        var old = now.Devices.FirstOrDefault(d => d.Id == oldDefaultId);
+        return old is { IsReady: true } ? null : current;
+    }
+
     /// <summary>The card title: "New headset", "New mic", "New speaker", or "New devices" for a mix.</summary>
     public static string Title(IReadOnlyList<AudioDevice> devices)
     {

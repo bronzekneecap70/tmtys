@@ -59,6 +59,9 @@ public sealed class AppSettings
     /// <summary>False (default): ask only the first time a device is plugged in. True: ask each time.</summary>
     public bool NewDeviceEveryTime { get; set; }
 
+    /// <summary>A short note when the device in use is unplugged and Windows moves to another one.</summary>
+    public bool UnplugNote { get; set; } = true;
+
     /// <summary>Seconds until the card closes by itself. 0 = it stays until a click.</summary>
     public int NewDeviceSeconds { get; set; } = 20;
 
