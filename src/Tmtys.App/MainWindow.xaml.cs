@@ -38,6 +38,9 @@ public partial class MainWindow : Window
         UpdateUndo();
         BuildNav();
         UpdateEarlColumn();
+        HolidayCostume.Changed += UpdateHolidaySky;
+        HolidayCostume.Start(() => App.Settings.HolidayCostumes);
+        UpdateHolidaySky();
         if (ScreenshotFolder is { } folder) Loaded += async (_, _) => await TakeScreenshotsAsync(folder);
     }
 
@@ -135,6 +138,7 @@ public partial class MainWindow : Window
         var show = App.Settings.ShowEarl && (w <= 0 || w - Controls.EarlCorner.ColumnWidth(size) >= ContentMinWidth);
         if (size != _earlSize) { _earlSize = size; Corner.SetSize(size); }
         EarlColumn.Width = new GridLength(show ? Controls.EarlCorner.ColumnWidth(size) : 0);
+        if (_sky is FrameworkElement sky) sky.Margin = new Thickness(0, 0, EarlColumn.Width.Value, 20);
         Corner.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -242,6 +246,18 @@ public partial class MainWindow : Window
             _settingsTheme);
     }
 
+    private UIElement? _sky;
+
+    /// <summary>The holiday background: behind the cards, to the left of Earl. Gone when there is no costume.</summary>
+    private void UpdateHolidaySky()
+    {
+        if (_sky != null) MainGrid.Children.Remove(_sky);
+        _sky = HolidaySky.Build(HolidayCostume.Current, DateTime.Now, EarlColumn.Width.Value);
+        if (_sky == null) return;
+        Grid.SetColumnSpan(_sky, 2);
+        MainGrid.Children.Insert(0, _sky);
+    }
+
     private UIElement BuildEarl()
     {
         var showEarl = new CheckBox { Style = (Style)FindResource("Switch"), Content = "Show Earl", IsChecked = App.Settings.ShowEarl, Margin = new Thickness(0, 4, 0, 0),
@@ -254,9 +270,18 @@ public partial class MainWindow : Window
             UpdateEarlColumn();
             if (Corner.IsVisible) Corner.Say("I am back. I was never gone. I was getting a latte.");
         };
+        var costumes = new CheckBox { Style = (Style)FindResource("Switch"), Content = "Holiday costumes", IsChecked = App.Settings.HolidayCostumes, Margin = new Thickness(0, 8, 0, 0),
+            ToolTip = "Earl dresses up for 8 holidays, from 1 week before to 1 day after. Only the PC clock is used." };
+        costumes.Click += (_, _) =>
+        {
+            App.Settings.HolidayCostumes = costumes.IsChecked == true;
+            App.SaveSettings();
+            Log.Info("Holiday costumes: " + App.Settings.HolidayCostumes);
+            HolidayCostume.Refresh();
+        };
         return Ui.Card(Ui.Heading("Earl"),
             Ui.Short("Earl E. Adopter. A totally normal human.", "He stands in his own column and steps out when the window is narrow. Click him for a new saying."),
-            showEarl);
+            showEarl, costumes);
     }
 
     private UIElement BuildHelp()

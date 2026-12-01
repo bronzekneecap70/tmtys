@@ -42,6 +42,9 @@ public sealed class AppSettings
     };
     public bool ShowEarl { get; set; } = true;
 
+    /// <summary>Holiday costumes for Earl (PC clock only). The user can turn them off.</summary>
+    public bool HolidayCostumes { get; set; } = true;
+
     /// <summary>Loudness of the program's own test sounds, 5 to 100 percent (Windows volume is not changed).</summary>
     public int TestVolume { get; set; } = 50;
 

@@ -65,6 +65,29 @@ public partial class MainWindow
                 }
             }
         }
+        // Holiday costumes: the normal window, first page, both themes.
+        root.Width = ShotSizes[0].Width;
+        root.Height = ShotSizes[0].Height;
+        pages[0].Item2();
+        foreach (var theme in new[] { ThemeMode.Light, ThemeMode.Dark })
+        {
+            App.PreviewTheme(theme);
+            foreach (var holiday in Enum.GetValues<Holiday>().Where(h => h != Holiday.None))
+            {
+                try
+                {
+                    HolidayCostume.Preview(holiday);
+                    await Task.Delay(2500);
+                    Save(root, Path.Combine(folder, $"4-holiday-{theme.ToString().ToLowerInvariant()}-{holiday.ToString().ToLowerInvariant()}.png"));
+                }
+                catch (Exception ex) when (ex is not OutOfMemoryException)
+                {
+                    Log.Error($"Holiday screenshot {theme} {holiday}", ex);
+                }
+            }
+        }
+        HolidayCostume.Preview(null);
+
         App.Settings.Theme = savedTheme;
         Log.Info("Layout screenshots: done");
         Application.Current.Shutdown(0);

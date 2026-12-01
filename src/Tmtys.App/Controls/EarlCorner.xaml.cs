@@ -40,7 +40,8 @@ public partial class EarlCorner : UserControl
         Earl.MouseLeftButtonUp += (_, e) => { OnEarlClick(); e.Handled = true; };
         Ufo.MouseLeftButtonUp += (_, e) => { Say("That is not my UFO under the tarp. It is a food truck."); e.Handled = true; };
         Loaded += async (_, _) => await WalkInAsync();
-        Unloaded += (_, _) => { _bounce.Stop(); _blink.Stop(); _idle.Stop(); _pop.Stop(); _type.Stop(); _slip.Stop(); };
+        Services.HolidayCostume.Changed += OnCostumeChanged;
+        Unloaded += (_, _) => { Services.HolidayCostume.Changed -= OnCostumeChanged; _bounce.Stop(); _blink.Stop(); _idle.Stop(); _pop.Stop(); _type.Stop(); _slip.Stop(); };
     }
 
     private static bool Animate => SystemParameters.ClientAreaAnimation;
@@ -67,10 +68,17 @@ public partial class EarlCorner : UserControl
         Tail.Margin = new Thickness(0, -3, 24 * size - 9, 0);
     }
 
+    private void OnCostumeChanged()
+    {
+        UpdateFrames();
+        var quotes = Holidays.Quotes(Services.HolidayCostume.Current);
+        if (quotes.Count > 0 && IsLoaded) Say(quotes[0]);
+    }
+
     private void UpdateFrames()
     {
-        Earl.Frame = _slipping ? "earl_slip" : _up ? "earl_idle" : "earl_ok";
-        Ufo.Frame = _blinkOn ? "ufo_b" : "ufo_a";
+        Earl.Frame = Services.HolidayCostume.Dress(_slipping ? "earl_slip" : _up ? "earl_idle" : "earl_ok");
+        Ufo.Frame = Services.HolidayCostume.Dress(_blinkOn ? "ufo_b" : "ufo_a");
     }
 
     private void OnEarlClick()
@@ -93,7 +101,8 @@ public partial class EarlCorner : UserControl
             _blink.Start();
         }
         Walk.X = 0;
-        Say(EarlQuotes.Catchphrases[_random.Next(EarlQuotes.Catchphrases.Count)]);
+        var holiday = Holidays.Quotes(Services.HolidayCostume.Current);
+        Say(holiday.Count > 0 ? holiday[0] : EarlQuotes.Catchphrases[_random.Next(EarlQuotes.Catchphrases.Count)]);
         ScheduleIdle();
     }
 
@@ -104,7 +113,7 @@ public partial class EarlCorner : UserControl
         _idle.Start();
     }
 
-    private void SayIdle() => Say(_last = EarlQuotes.NextIdle(_random, _last));
+    private void SayIdle() => Say(_last = Services.HolidayCostume.MaybeQuote(_random) ?? EarlQuotes.NextIdle(_random, _last));
 
     /// <summary>Shows a new speech bubble. Earl's speech is always in capital letters.</summary>
     public void Say(string text)

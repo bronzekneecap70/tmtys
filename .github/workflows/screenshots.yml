@@ -30,6 +30,7 @@ jobs:
         run: |
           pip install pillow
           python make_art.py
+          python make_holiday_art.py
 
       - name: Tests
         run: dotnet run --project tests/Tmtys.Core.Tests -c Release

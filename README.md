@@ -15,12 +15,13 @@ Not released yet.
 
 - **My Devices**: your mics, speakers and headsets, which one Windows uses, "Use this one", "Unmute".
 - **Mic Test**: live level bar, record 5 seconds and hear it back, and the Mic Level Helper.
-- **Headphone Test**: a sound from 6 places (left, right, front, back, up, down). Real 3D with Windows spatial sound, a stereo estimate without it.
+- **Headphone Test**: a sound from 6 places (left, right, front, back, up, down), with a test volume slider. Real 3D with Windows spatial sound, a stereo estimate without it.
 - **Fix My Problem**: Nobody Hears Me, I Hear Nothing, Too Quiet, Echo, Friends Hear My Game.
 - **App Volumes**: the volume of each app that plays sound now.
 - Every change has an Undo button at the bottom.
 - **Settings** (gear next to the Online/Offline sign): theme (Same as Windows, Light, Dark), Earl, logs,
   Report a bug, Request a feature, About.
+- **Holiday costumes**: Earl dresses up for 8 holidays (1 week before to 1 day after), from the PC clock only. Turn off in Settings > Earl. Preview: `--holiday=christmas`.
 - **Offline by default.** Online is only used to send a report, and only until the program closes.
 - **Local log**: `%LOCALAPPDATA%\TakeMeToYourSpeaker\logs`, kept 7 days, no device names, user and PC name removed.
   It is only sent if you tick "Add the log" in Report a bug and read it first.

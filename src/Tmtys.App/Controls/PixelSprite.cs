@@ -27,7 +27,8 @@ public sealed class PixelSprite : FrameworkElement
         RenderOptions.SetEdgeMode(this, EdgeMode.Aliased);
     }
 
-    private string[] Rows => EarlArt.Frames.TryGetValue(Frame, out var rows) ? rows : EarlArt.Frames["earl_ok"];
+    private string[] Rows => EarlArt.Frames.TryGetValue(Frame, out var rows) ? rows
+        : EarlHolidayArt.Frames.TryGetValue(Frame, out rows) ? rows : EarlArt.Frames["earl_ok"];
 
     protected override Size MeasureOverride(Size available) => new(Rows[0].Length * Scale, Rows.Length * Scale);
 
@@ -42,7 +43,7 @@ public sealed class PixelSprite : FrameworkElement
     private static Brush BrushFor(char c)
     {
         if (Brushes.TryGetValue(c, out var b)) return b;
-        var rgb = EarlArt.Colors[c];
+        var rgb = EarlArt.Colors.TryGetValue(c, out var normal) ? normal : EarlHolidayArt.Colors[c];
         var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
         brush.Freeze();
         return Brushes[c] = brush;

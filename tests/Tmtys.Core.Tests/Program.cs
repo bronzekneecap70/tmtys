@@ -30,7 +30,7 @@ static class Tests
 
     public static void EarlNeverSpeaksInTheThirdPerson()
     {
-        foreach (var s in EarlQuotes.Idle.Concat(Tabs.Select(EarlQuotes.ForTab)))
+        foreach (var s in EarlQuotes.Idle.Concat(Tabs.Select(EarlQuotes.ForTab)).Concat(Enum.GetValues<Holiday>().SelectMany(Holidays.Quotes)))
             Check(!Regex.IsMatch(s, @"\b(Earl|EARL)\b"), $"\"{s}\" must not name Earl (he says \"I\")");
     }
 
@@ -107,6 +107,19 @@ static class Tests
         Check(new AppSettings().TestVolume == 50, "test volume starts at 50%");
         var chime = Directions.Chime(rate);
         Check(chime.Max(Math.Abs) <= 1.0001 && Math.Abs(chime[0]) < 0.01 && Math.Abs(chime[^1]) < 0.01, "the chime starts and ends softly (no clicks)");
+    }
+
+    public static void HolidayCostumesFollowThePcClock()
+    {
+        Check(Holidays.Active(new DateOnly(2026, 12, 18)) == Holiday.Christmas, "7 days before Christmas");
+        Check(Holidays.Active(new DateOnly(2026, 12, 17)) == Holiday.None, "8 days before Christmas: no costume");
+        Check(Holidays.Active(new DateOnly(2026, 12, 28)) == Holiday.NewYear, "between Christmas and New Year: the nearer one");
+        Check(Holidays.Active(new DateOnly(2027, 1, 2)) == Holiday.NewYear && Holidays.Active(new DateOnly(2027, 1, 3)) == Holiday.None, "1 day after, then normal");
+        Check(Holidays.EasterSunday(2027) == new DateOnly(2027, 3, 28), "Easter 2027");
+        Check(Holidays.FourthThursdayOfNovember(2026) == new DateOnly(2026, 11, 26), "Thanksgiving 2026");
+        foreach (var h in Enum.GetValues<Holiday>().Where(h => h != Holiday.None))
+            Check(Holidays.Quotes(h).Count >= 3, $"{h}: has sayings");
+        Check(new AppSettings().HolidayCostumes, "holiday costumes start on");
     }
 
     public static void MascotIsAQuarterOfTheWindowHeight()
