@@ -160,7 +160,15 @@ def earl_frames():
     frames = {"earl_ok": base, "earl_idle": shift_down(base)}
     slip = earl(slip=True)
     frames["earl_slip"] = rows(slip) + ["." * slip.w]
+    frames["earl_bust"] = bust_rows(ok)
     return frames
+
+
+def bust_rows(c):
+    """Head and shoulders with the headphones: the top 34 rows, without the latte and the mic hand."""
+    rs = [r[7:35] for r in rows(c)[:34]]
+    # the last column has the edge of the mic below the beanie: leave it out
+    return [r if y < 10 else r[:-1] + "." for y, r in enumerate(rs)]
 
 
 def ufo_frames():
@@ -235,12 +243,24 @@ def write_icon(frames):
     big.save(os.path.join(HERE, "icon_256.png"))
 
 
+def write_mascot_set(frames):
+    """Family rule 9: bust, full body and icon as PNG files (assets/mascot)."""
+    out = os.path.join(HERE, "mascot")
+    os.makedirs(out, exist_ok=True)
+    to_img(frames["earl_bust"], 8).save(os.path.join(out, "earl-bust.png"))
+    to_img(frames["earl_ok"], 8).save(os.path.join(out, "earl-full.png"))
+    to_img(frames["ufo_a"], 8).save(os.path.join(out, "ufo.png"))
+
+
 def main():
     frames = {**earl_frames(), **ufo_frames()}
     widths = {len(r) for rs in frames.values() for r in rs}
     write_cs(frames)
     write_preview(frames)
     write_icon(frames)
+    write_mascot_set(frames)
+    import shutil
+    shutil.copyfile(os.path.join(HERE, "icon_256.png"), os.path.join(HERE, "mascot", "earl-icon.png"))
     import fetch_font
     fetch_font.fetch()
 

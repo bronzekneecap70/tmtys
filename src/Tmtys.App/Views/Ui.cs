@@ -37,6 +37,36 @@ public static class Ui
         return b;
     }
 
+    /// <summary>The ⓘ hover mark: the details show on hover, so the page itself stays short.</summary>
+    public static Border InfoMark(string more)
+    {
+        var tip = new TextBlock { Text = more, MaxWidth = 360, TextWrapping = TextWrapping.Wrap };
+        var i = new TextBlock { Text = "i", FontSize = 12, FontWeight = FontWeights.Bold, FontStyle = FontStyles.Italic,
+            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        i.SetResourceReference(TextBlock.ForegroundProperty, "BrownBrush");
+        var mark = new Border
+        {
+            Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Margin = new Thickness(8, 0, 0, 0), BorderThickness = new Thickness(1),
+            VerticalAlignment = VerticalAlignment.Top, Cursor = System.Windows.Input.Cursors.Help, ToolTip = tip, Child = i, Focusable = false,
+        };
+        mark.SetResourceReference(Border.BackgroundProperty, "InputBrush");
+        mark.SetResourceReference(Border.BorderBrushProperty, "LineBrush");
+        ToolTipService.SetInitialShowDelay(mark, 150);
+        ToolTipService.SetShowDuration(mark, 30000);
+        return mark;
+    }
+
+    /// <summary>One short line with a ⓘ mark for the details.</summary>
+    public static DockPanel Short(string line, string more, double size = 13, bool muted = true)
+    {
+        var row = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+        var mark = InfoMark(more);
+        DockPanel.SetDock(mark, Dock.Right);
+        row.Children.Add(mark);
+        row.Children.Add(Text(line, size, muted));
+        return row;
+    }
+
     public static Button Button(string text, RoutedEventHandler click, bool main = false, string? tooltip = null)
     {
         var b = new Button { Content = text, Margin = new Thickness(0, 8, 8, 0), ToolTip = tooltip };

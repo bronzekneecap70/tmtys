@@ -24,6 +24,9 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         Settings = AppSettings.Load(AppSettings.DefaultPath);
+        Services.Log.Info($"Start: Take Me To Your Speaker {Tmtys.App.MainWindow.VersionString}, Windows {Environment.OSVersion.Version}, theme {Settings.EffectiveTheme}");
+        // Every window and dialog gets the title bar in the theme colors when it opens.
+        EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => ApplyTitleBar((Window)s)));
         ApplyTheme();
         SystemEvents.UserPreferenceChanged += (_, args) =>
         {
@@ -38,7 +41,7 @@ public partial class App : Application
             Remember(args.Exception);
             if (Current.MainWindow is { IsLoaded: true } w)
                 MessageDialog.Show(w, "Something went wrong",
-                    "Earl caught an error, and the program stays open. If it happens again, click \"Report a bug\". " +
+                    "I caught an error, and the program stays open. If it happens again, click \"Report a bug\". " +
                     "The error text is already in the report, and you can read it before you send.");
         };
         TaskScheduler.UnobservedTaskException += (_, args) => { args.SetObserved(); Remember(args.Exception); };
@@ -50,6 +53,7 @@ public partial class App : Application
         var inner = ex is AggregateException { InnerException: { } i } ? i : ex;
         var frames = (inner.StackTrace ?? "").Split('\n').Take(6).Select(l => l.Trim());
         LastError = $"{inner.GetType().Name}: {inner.Message}\n" + string.Join("\n", frames);
+        Services.Log.Error("Program error", inner);
     }
 
     /// <summary>Windows "app mode" (Settings > Personalization > Colors). Light when Windows does not tell.</summary>
@@ -63,41 +67,67 @@ public partial class App : Application
         catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException) { return false; }
     }
 
-    /// <summary>Puts the light or dark colors into the app resources. All styles use DynamicResource, so the change is instant.</summary>
+    /// <summary>
+    /// Puts the light or dark colors into the app resources. All styles use DynamicResource, so the change is instant.
+    /// A theme change must never close the program: an error here keeps the old colors and goes to the log.
+    /// </summary>
     public static void ApplyTheme()
     {
-        IsDark = Settings.IsDark(WindowsIsDark());
-        var resources = Current.Resources;
-        foreach (var (key, rgb) in Palette.For(IsDark).Concat(Palette.Pops))
+        try
         {
-            var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb));
-            brush.Freeze();
-            resources[key] = brush;
+            IsDark = Settings.IsDark(WindowsIsDark());
+            var resources = Current.Resources;
+            foreach (var (key, rgb) in Palette.For(IsDark).Concat(Palette.Pops))
+            {
+                var brush = new SolidColorBrush(ToColor(rgb));
+                brush.Freeze();
+                resources[key] = brush;
+            }
+            foreach (Window w in Current.Windows) ApplyTitleBar(w);
         }
-        foreach (Window w in Current.Windows) SetDarkTitleBar(w, IsDark);
-        ThemeChanged?.Invoke();
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Services.Log.Error("Theme change", ex);
+            return;
+        }
+        try { ThemeChanged?.Invoke(); }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { Remember(ex); }
     }
 
     /// <summary>Sets the theme choice and saves it on this PC.</summary>
     public static void SetTheme(ThemeMode mode)
     {
+        Services.Log.Info("Theme: " + mode);
         Settings.Theme = mode;
         Settings.DarkMode = mode == ThemeMode.Dark;
         ApplyTheme();
-        Settings.Save(AppSettings.DefaultPath);
+        if (!Settings.Save(AppSettings.DefaultPath)) Services.Log.Warn("Settings were not saved (Windows did not allow the write)");
     }
+
+    private static Color ToColor(int rgb) => Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
-    /// <summary>Makes the Windows title bar dark too (Windows 10 2004 and later; older Windows ignore it).</summary>
-    public static void SetDarkTitleBar(Window window, bool dark)
+    /// <summary>
+    /// The Windows title bar in the theme colors (background and text), so it never stays white on a dark page.
+    /// Dark flag: Windows 10 2004 and later (19 on older builds). Exact colors: Windows 11; Windows 10 ignores them.
+    /// </summary>
+    public static void ApplyTitleBar(Window window)
     {
         var hwnd = new WindowInteropHelper(window).Handle;
         if (hwnd == IntPtr.Zero) return;
-        var on = dark ? 1 : 0;
-        try { DwmSetWindowAttribute(hwnd, 20, ref on, sizeof(int)); }
-        catch (DllNotFoundException) { }
-        catch (EntryPointNotFoundException) { }
+        try
+        {
+            var dark = IsDark ? 1 : 0;
+            if (DwmSetWindowAttribute(hwnd, 20, ref dark, sizeof(int)) != 0) // DWMWA_USE_IMMERSIVE_DARK_MODE
+                DwmSetWindowAttribute(hwnd, 19, ref dark, sizeof(int));
+            var colors = Palette.For(IsDark);
+            var caption = Palette.ColorRef(colors["BgBrush"]);
+            var text = Palette.ColorRef(colors["TextBrush"]);
+            DwmSetWindowAttribute(hwnd, 35, ref caption, sizeof(int)); // DWMWA_CAPTION_COLOR
+            DwmSetWindowAttribute(hwnd, 36, ref text, sizeof(int));    // DWMWA_TEXT_COLOR
+        }
+        catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException) { /* very old Windows: default title bar */ }
     }
 }

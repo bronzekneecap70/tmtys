@@ -1,17 +1,27 @@
 namespace Tmtys.App;
 
-/// <summary>One sidebar tab: plain name, small space title, its pop color, and a hover text.</summary>
-public sealed record Page(string Name, string SpaceTitle, string Pop, string Tip);
+/// <summary>
+/// One page: its name, its pop color, one short line under the title, and the details for the ⓘ hover mark.
+/// Settings is not a sidebar tab: the gear next to the Online/Offline sign opens it.
+/// </summary>
+public sealed record Page(string Name, string Pop, string Line, string More);
 
 public static class Pages
 {
     public static readonly IReadOnlyList<Page> All = new[]
     {
-        new Page("My devices", "Earthling Gear", "PopRedBrush", "Your mics, speakers and headsets, and which ones Windows uses now."),
-        new Page("Mic test", "Testing 1, 2, 3", "PopYellowBrush", "Talk and see if your mic hears you. Hear yourself back. Check your mic level."),
-        new Page("Speaker test", "Can You Hear Me Now", "PopGreenBrush", "Play a test beep on the left, then on the right."),
-        new Page("Fix my problem", "Repair Bay", "PopBlueBrush", "Pick your problem. Earl checks the usual causes and tells you the fix."),
-        new Page("App volumes", "Sound Board", "PopRedBrush", "The volume of each app that plays sound now."),
-        new Page("Settings", "Ship Settings", "PopYellowBrush", "Dark mode, Earl, and information about the program."),
+        new Page("My devices", "PopRedBrush", "Your mics and speakers. Pick the one Windows uses.",
+            "Windows uses one default mic and one default speaker or headset. \"Use this one\" changes the default. You can undo it."),
+        new Page("Mic test", "PopYellowBrush", "Talk, see the level, and hear yourself back.",
+            "The 5 second recording stays in memory only. It is never saved and it is deleted after you hear it."),
+        new Page("Speaker test", "PopGreenBrush", "A beep on the left, then on the right.",
+            "Use it to find a speaker or a headset side that does not work, or left and right that are the wrong way around."),
+        new Page("Fix my problem", "PopBlueBrush", "Pick your problem. I check the usual causes.",
+            "Fixes happen only after you click, and every fix has an Undo. Lines I cannot see from Windows are marked \"Check yourself\"."),
+        new Page("App volumes", "PopRedBrush", "The volume of each app that plays sound now.",
+            "Only the volume inside Windows changes. The app's own settings stay the same."),
     };
+
+    public static readonly Page Settings = new("Settings", "PopYellowBrush", "Look, Earl, logs, reports and About.",
+        "Your choices are saved on this PC only.");
 }

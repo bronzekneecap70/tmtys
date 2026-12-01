@@ -56,7 +56,7 @@ public sealed class DevicesView : StackPanel
                 buttons.Children.Add(Ui.Button("Unmute", (_, _) => Shell.ApplyFix(new Fix.Unmute(d.Id, d.Name)), main: true, tooltip: "Turns the sound of this device on. You can undo it."));
             if (d.State == DeviceState.TurnedOff)
                 buttons.Children.Add(Ui.Button("Open Windows sound devices", (_, _) => Shell.ApplyFix(new Fix.OpenPage(_flow == Flow.Input ? Diagnose.RecordingTab : Diagnose.PlaybackTab, "")),
-                    tooltip: "Opens the Windows sound window. Earl does not turn devices on or off for you."));
+                    tooltip: "Opens the Windows sound window. I do not turn devices on or off for you."));
 
             var card = Ui.Card(Ui.Text(d.Name, 16, bold: true), tags);
             var panel = (StackPanel)card.Child;

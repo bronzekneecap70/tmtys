@@ -19,6 +19,11 @@ Not released yet.
 - **Fix my problem**: Nobody hears me, I hear nothing, Too quiet, Echo, Friends hear my game.
 - **App volumes**: the volume of each app that plays sound now.
 - Every change has an Undo button at the bottom.
+- **Settings** (gear next to the Online/Offline sign): theme (Same as Windows, Light, Dark), Earl, logs,
+  Report a bug, Request a feature, About.
+- **Offline by default.** Online is only used to send a report, and only until the program closes.
+- **Local log**: `%LOCALAPPDATA%\TakeMeToYourSpeaker\logs`, kept 7 days, no device names, user and PC name removed.
+  It is only sent if you tick "Add the log" in Report a bug and read it first.
 
 Uses NAudio (MIT license) for Windows sound.
 

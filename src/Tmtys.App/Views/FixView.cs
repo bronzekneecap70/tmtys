@@ -4,10 +4,11 @@ using Tmtys.Core.Audio;
 
 namespace Tmtys.App.Views;
 
-/// <summary>Fix my problem: Earl checks the usual causes of one problem and shows plain answers with fix buttons.</summary>
+/// <summary>Fix my problem: I check the usual causes of one problem and shows plain answers with fix buttons.</summary>
 public sealed class FixView : StackPanel
 {
     private readonly Problem _problem;
+    private bool _showAll;
 
     public FixView(Problem problem)
     {
@@ -24,17 +25,19 @@ public sealed class FixView : StackPanel
         var problems = findings.Count(f => f.Level == FindingLevel.Problem);
         Children.Add(Ui.Text(problems switch
         {
-            0 => "Earl found no problem in Windows. Look at the \"Check yourself\" lines: Earl cannot see those.",
-            1 => "Earl found 1 problem. Click the button to fix it.",
-            _ => $"Earl found {problems} problems. Fix them from the top.",
+            0 => "I found no problem in Windows. Look at the \"Check yourself\" lines: I cannot see those.",
+            1 => "I found 1 problem. Click the button to fix it.",
+            _ => $"I found {problems} problems. Fix them from the top.",
         }, 14, margin: new Thickness(0, 0, 0, 12)));
 
+        var hidden = findings.Count(f => f.Level == FindingLevel.Ok);
         foreach (var f in findings)
         {
+            if (f.Level == FindingLevel.Ok && !_showAll) continue;
             var (tag, pop, tip) = f.Level switch
             {
-                FindingLevel.Problem => ("PROBLEM", "PopRedBrush", "Earl found a cause of your problem."),
-                FindingLevel.CheckYourself => ("CHECK YOURSELF", "PopYellowBrush", "Earl cannot see this from Windows. Please look yourself."),
+                FindingLevel.Problem => ("PROBLEM", "PopRedBrush", "I found a cause of your problem."),
+                FindingLevel.CheckYourself => ("CHECK YOURSELF", "PopYellowBrush", "I cannot see this from Windows. Please look yourself."),
                 _ => ("OK", "PopGreenBrush", "This is fine."),
             };
             var card = Ui.Card(Ui.Row(Ui.Tag(tag, pop, tip), Ui.Text(f.Title, 15, bold: true)), Ui.Text(f.Text, 13, muted: true));
@@ -42,10 +45,14 @@ public sealed class FixView : StackPanel
             {
                 var label = fix is Fix.OpenPage p ? p.Label : fix.Button;
                 ((StackPanel)card.Child).Children.Add(Ui.Row(Ui.Button(label, (_, _) => Shell.ApplyFix(fix), main: fix is not Fix.OpenPage,
-                    tooltip: fix is Fix.OpenPage ? "Opens a Windows page. Earl changes nothing there." : "One click. You can undo it.")));
+                    tooltip: fix is Fix.OpenPage ? "Opens a Windows page. I change nothing there." : "One click. You can undo it.")));
             }
             Children.Add(card);
         }
-        Children.Add(Ui.Row(Ui.Button("Check again", (_, _) => Build(), tooltip: "Run the checks again.")));
+        var buttons = Ui.Row(Ui.Button("Check again", (_, _) => Build(), tooltip: "Run the checks again."));
+        if (hidden > 0)
+            buttons.Children.Add(Ui.Button(_showAll ? "Hide the OK checks" : $"Show all checks ({hidden} OK)", (_, _) => { _showAll = !_showAll; Build(); },
+                tooltip: "The checks that found nothing wrong. They are hidden to keep the page short."));
+        Children.Add(buttons);
     }
 }

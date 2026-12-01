@@ -55,14 +55,14 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <c:PixelSprite Frame="earl_ok" Scale="1" VerticalAlignment="Center"/>
+                <c:PixelSprite Frame="earl_bust" Scale="2" VerticalAlignment="Center"/>
                 <TextBlock Grid.Column="1" Margin="10,0,0,0" Text="Take Me To Your Speaker" Style="{StaticResource TitleText}"
                            FontSize="14" VerticalAlignment="Center"/>
                 <Button Grid.Column="2" Content="✕" Click="OnCancel" ToolTip="Close" Padding="8,2" Style="{StaticResource GhostButton}"/>
             </Grid>
 
-            <TextBlock x:Name="TitleText" Margin="18,12,18,0" FontSize="18" FontWeight="SemiBold"/>
-            <TextBlock x:Name="IntroText" Margin="18,6,18,0" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
+            <TextBlock x:Name="TitleText" Margin="18,12,18,0" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+            <TextBlock x:Name="IntroText" Margin="18,6,18,0" FontSize="12" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap"/>
 
             <TextBlock x:Name="Label1" Style="{StaticResource Label}"/>
             <TextBox x:Name="Box1" Style="{StaticResource FieldBox}" MaxLength="120"/>
@@ -72,25 +72,31 @@
                      VerticalScrollBarVisibility="Auto"/>
 
             <StackPanel x:Name="StepsPanel">
-                <TextBlock Style="{StaticResource Label}" Text="How can Earl make it happen again? (steps, if you know them)"/>
+                <TextBlock Style="{StaticResource Label}" Text="How can we make it happen again? (steps, if you know them)"/>
                 <TextBox x:Name="Box3" Style="{StaticResource FieldBox}" MaxLength="2000" AcceptsReturn="True" MinHeight="60" MaxHeight="180"
                          VerticalScrollBarVisibility="Auto"/>
                 <CheckBox x:Name="AddVersion" IsChecked="True" Margin="18,12,18,0" Foreground="{DynamicResource TextBrush}"
                           ToolTip="Adds only the Take Me To Your Speaker version and the Windows version. No hardware, no user name, no PC name.">
-                    <TextBlock Text="Add the program version and the Windows version" FontSize="12"/>
+                    <TextBlock Text="Add the program version and the Windows version" FontSize="12" TextWrapping="Wrap"/>
                 </CheckBox>
+                <CheckBox x:Name="AddLog" Margin="18,8,18,0" Foreground="{DynamicResource TextBrush}" Checked="OnLogTick" Unchecked="OnLogTick"
+                          ToolTip="Adds the last lines of the program log. You see the full text below before you send. No device names. User name and PC name are removed.">
+                    <TextBlock Text="Add the last lines of the log (helps find the problem)" FontSize="12" TextWrapping="Wrap"/>
+                </CheckBox>
+                <TextBox x:Name="LogPreview" Style="{StaticResource FieldBox}" IsReadOnly="True" Visibility="Collapsed" FontSize="11"
+                         MinHeight="60" MaxHeight="160" VerticalScrollBarVisibility="Auto" TextWrapping="Wrap"/>
             </StackPanel>
 
-            <TextBlock x:Name="ErrorText" Margin="18,10,18,0" FontSize="12" Foreground="{DynamicResource PopRedBrush}" Visibility="Collapsed"/>
+            <TextBlock x:Name="ErrorText" Margin="18,10,18,0" FontSize="12" Foreground="{DynamicResource PopRedBrush}" Visibility="Collapsed" TextWrapping="Wrap"/>
             <TextBlock Style="{StaticResource Hint}" Margin="18,12,18,0"
-                       Text="Send sends only the text above (and the versions, if ticked) to the program's private inbox. Nothing else: no device names, no user name, no PC name. Copy text puts it on the clipboard and sends nothing."/>
+                       Text="Send sends only the text above (and the versions and log, if ticked) to the program's private inbox. Sending needs Online. Copy text sends nothing."/>
 
             <WrapPanel HorizontalAlignment="Right" Margin="18,16,18,18">
                 <Button Content="Cancel" Click="OnCancel" Style="{StaticResource GhostButton}" Margin="0,0,8,0"/>
                 <Button Content="Copy text" Click="OnCopy" Style="{StaticResource GhostButton}" Margin="0,0,8,0"
                         ToolTip="Puts the text on the clipboard. Nothing is sent."/>
                 <Button x:Name="SendButton" Content="Send" Click="OnSend" Style="{StaticResource MainButton}"
-                        ToolTip="Sends the text above to the program's private inbox (internet needed)."/>
+                        ToolTip="Sends the text above to the program's private inbox. Needs Online (the sign next to the gear)."/>
             </WrapPanel>
         </StackPanel>
     </Border>

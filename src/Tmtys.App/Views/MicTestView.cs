@@ -58,7 +58,7 @@ public sealed class MicTestView : StackPanel
         }
         catch (Exception ex) when (AudioErrors.Is(ex))
         {
-            Children.Add(Ui.Card(Ui.Heading("Earl cannot listen to your mic"),
+            Children.Add(Ui.Card(Ui.Heading("I cannot listen to your mic"),
                 Ui.Text("Windows did not let the program use the mic. Check the mic privacy setting (Fix my problem > Nobody hears me).\n\nWindows said: " + ex.Message, muted: true)));
             return;
         }
@@ -66,7 +66,7 @@ public sealed class MicTestView : StackPanel
         var header = Ui.Text($"Mic: {name}", 13, muted: true);
         if (_helper)
         {
-            _status.Text = "Earl checks your mic level in two steps: 3 seconds of quiet, then 5 seconds of normal talking.";
+            _status.Text = "I check your mic level in two steps: 3 seconds of quiet, then 5 seconds of normal talking.";
             _buttons.Children.Clear();
             _buttons.Children.Add(Ui.Button("Check my mic level", async (_, _) => await HelperAsync(), main: true));
             Children.Add(Ui.Card(Ui.Heading("Mic level helper"), header, _bar, _status, _buttons));
@@ -112,7 +112,7 @@ public sealed class MicTestView : StackPanel
     {
         if (_recording == null || _mic == null || Shell.Audio?.DefaultDevice(Flow.Output) is not { } speaker)
         {
-            _status.Text = "Earl finds no speaker or headset to play it on.";
+            _status.Text = "I find no speaker or headset to play it on.";
             return;
         }
         _busy = true;

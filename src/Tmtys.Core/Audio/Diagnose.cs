@@ -155,7 +155,7 @@ public static class Diagnose
             f.Add(new Finding(FindingLevel.Ok, "Windows lets apps use the mic", "The privacy setting allows the mic."));
         else
             f.Add(new Finding(FindingLevel.CheckYourself, "The Windows mic privacy setting",
-                "Earl could not read it. Make sure \"Microphone access\" is on.", new Fix.OpenPage(PrivacyPage, "Open the privacy page")));
+                "I could not read it. Make sure \"Microphone access\" is on.", new Fix.OpenPage(PrivacyPage, "Open the privacy page")));
     }
 
     /// <summary>Default mic exists, is not muted, volume not 0. Returns the mic, or null when there is no usable mic.</summary>

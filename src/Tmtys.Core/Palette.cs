@@ -54,6 +54,9 @@ public static class Palette
 
     public static IReadOnlyDictionary<string, int> For(bool dark) => dark ? Dark : Light;
 
+    /// <summary>0xRRGGBB as a Windows COLORREF (0x00BBGGRR), for the title bar colors.</summary>
+    public static int ColorRef(int rgb) => ((rgb >> 16) & 0xFF) | (rgb & 0xFF00) | ((rgb & 0xFF) << 16);
+
     /// <summary>WCAG contrast ratio of two colors (1 to 21).</summary>
     public static double Contrast(int a, int b)
     {

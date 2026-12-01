@@ -41,7 +41,7 @@ public static class Relay
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
-            throw new RelayException("Earl could not reach the relay. Check your internet connection and try again.", ex);
+            throw new RelayException("I could not reach the relay. Check your internet connection and try again.", ex);
         }
     }
 }

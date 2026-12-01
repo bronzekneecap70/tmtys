@@ -48,7 +48,7 @@ public static class Shell
 
     public static void RaiseChanged() => AudioChanged?.Invoke();
 
-    public static Border NoAudioCard() => Ui.Card(Ui.Heading("Earl cannot reach Windows sound"),
+    public static Border NoAudioCard() => Ui.Card(Ui.Heading("I cannot reach Windows sound"),
         Ui.Text("Windows did not let the program read the sound devices. Restart the PC and try again." +
                 (AudioError != null ? $"\n\nWindows said: {AudioError}" : ""), muted: true));
 
@@ -87,7 +87,7 @@ public static class Shell
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
         {
-            if (Owner != null) MessageDialog.Show(Owner, "Windows did not allow the change", "Earl could not put it back. Windows said: " + ex.Message);
+            if (Owner != null) MessageDialog.Show(Owner, "Windows did not allow the change", "I could not put it back. Windows said: " + ex.Message);
         }
     }
 

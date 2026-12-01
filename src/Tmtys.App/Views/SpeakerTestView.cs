@@ -31,7 +31,7 @@ public sealed class SpeakerTestView : StackPanel
             Children.Add(Ui.Card(Ui.Heading("No speaker or headset found"), Ui.Text("Plug one in. Then go to Fix my problem > I hear nothing.", muted: true)));
             return;
         }
-        _status.Text = "Earl plays a soft beep on the left side, then on the right side. Put on your headset, or sit in front of your speakers.";
+        _status.Text = "I play a soft beep on the left side, then on the right side. Put on your headset, or sit in front of your speakers.";
         _buttons.Children.Clear();
         _buttons.Children.Add(Ui.Button("Start", async (_, _) => { _step = 0; _missed.Clear(); await PlayStepAsync(); }, main: true));
         _buttons.Children.Add(Ui.Button("Beep on both sides", async (_, _) => await BeepAsync(-1), tooltip: "One beep on all speakers."));
@@ -40,7 +40,7 @@ public sealed class SpeakerTestView : StackPanel
 
     private async Task<bool> BeepAsync(int channel)
     {
-        if (Shell.Audio?.DefaultDevice(Flow.Output) is not { } speaker) { _status.Text = "Earl finds no speaker or headset."; return false; }
+        if (Shell.Audio?.DefaultDevice(Flow.Output) is not { } speaker) { _status.Text = "I find no speaker or headset."; return false; }
         _buttons.IsEnabled = false;
         try { await SoundPlayer.ToneAsync(speaker, channel); return true; }
         catch (Exception ex) when (AudioErrors.Is(ex))
@@ -73,7 +73,7 @@ public sealed class SpeakerTestView : StackPanel
         _status.Text = _missed.Count switch
         {
             0 => "Both sides work. Your sound is fine.",
-            2 => "You heard nothing. Go to Fix my problem > I hear nothing. Earl checks the usual causes.",
+            2 => "You heard nothing. Go to Fix my problem > I hear nothing. I check the usual causes.",
             _ => $"The {_missed[0]} side did not play. Check the cable (push it in firmly), and the balance in your headset app. Some headsets have a broken side.",
         };
         Shell.Say?.Invoke(_missed.Count == 0 ? "Stereo! My favorite. Where I come from we have nine speakers. I mean... I come from Ohio. Two speakers. Normal." : "Hmm. Let me help, fellow human.");

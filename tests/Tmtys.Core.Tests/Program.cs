@@ -75,6 +75,12 @@ static class Tests
         }
     }
 
+    public static void TitleBarColorIsBlueGreenRed()
+    {
+        Check(Palette.ColorRef(0x123456) == 0x563412, "0xRRGGBB becomes 0x00BBGGRR");
+        Check(Palette.ColorRef(Palette.Light["BgBrush"]) == 0xCCE6F2, "light title bar is the cream background");
+    }
+
     public static void SettingsRoundTrip()
     {
         var path = Path.Combine(Path.GetTempPath(), "tmtys-test-" + Guid.NewGuid().ToString("N"), "settings.json");
