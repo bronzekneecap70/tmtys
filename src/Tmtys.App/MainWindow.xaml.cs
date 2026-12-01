@@ -233,7 +233,7 @@ public partial class MainWindow : Window
                 "Quick Check" => new QuickCheckView(), // one view: a single tab button would only repeat the page name
                 "My Devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and Headsets", () => new DevicesView(Flow.Output))),
                 "Setups" => new SetupsView(),
-                "Mic Test" => Ui.Tabs(("Level and Recording", () => new MicTestView(helper: false)), ("Mic Level Helper", () => new MicTestView(helper: true))),
+                "Mic Test" => Ui.Tabs(("Level and Recording", () => new MicTestView(helper: false)), ("Mic Level Helper", () => new MicTestView(helper: true)), ("Who Is Listening", () => new WhoIsListeningView())),
                 "Headphone Test" => Ui.Tabs(("6 Places", () => new HeadphoneTestView()), ("Sound Check", () => new SoundCheckView())),
                 "Fix My Problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
                 "App Volumes" => Ui.Tabs(("Now Playing", () => new AppVolumesView())),

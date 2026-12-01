@@ -53,6 +53,9 @@ public static class EarlQuotes
         "Something is off. Do not worry, the fix is one click away.",
     };
 
+    /// <summary>Who Is Listening (Mic Test).</summary>
+    public const string WhoIsListening = "These apps listen to your mic now. I do not. I have... normal ears.";
+
     public static string ForTab(string tab) => tab switch
     {
         "Quick Check" => "One click before your game. Like a pre-flight check. I mean... a pre-GAME check. I never fly. Normal human.",

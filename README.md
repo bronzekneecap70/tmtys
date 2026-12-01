@@ -18,7 +18,7 @@ Not released yet.
 - **Quick Check**: one click before a game or a call. Listens to the mic level for 3 seconds (nothing is saved), checks mute, volume, mic privacy and chat devices, then says Ready or lists the problems with Fix buttons and a "Fix all" button. "Ignore" hides a problem you do not care about (saved on this PC; "Stop ignoring" brings it back).
 - **My Devices**: your mics, speakers and headsets, which one Windows uses, "Use this one", "Unmute".
 - **Setups**: 3 saved sound setups (Gaming, Meeting, Music; rename them and pick one of 8 pixel icons). "Save what I use now" keeps the mic, the speaker or headset and their volumes; "Use" puts them back in one click, and one Undo puts the old sound back. Also in the tray menu.
-- **Mic Test**: live level bar, record 5 seconds and hear it back, and the Mic Level Helper.
+- **Mic Test**: live level bar, record 5 seconds and hear it back, the Mic Level Helper, and **Who Is Listening**: the apps that use your mic now and when others used it last (read from the Windows mic privacy list, read only), with steps to pick the mic in Discord, Teams, Zoom and Steam.
 - **Headphone Test**: a sound from 6 places (left, right, front, back, up, down), with a test volume slider. Real 3D with Windows spatial sound, a stereo estimate without it. **Sound Check**: quiet bass, middle and high tones and a left/center/right balance test, with one plain line and a tip for each.
 - **Fix My Problem**: Nobody Hears Me, I Hear Nothing, Too Quiet, Echo, Friends Hear My Game.
 - **App Volumes**: the volume of each app that plays sound now.

@@ -111,6 +111,13 @@ public partial class MainWindow
                     await Task.Delay(1200);
                     Save(root, Path.Combine(folder, $"7-headphone-{t}-sound-check.png"));
                 }
+                navButtons[Pages.All.ToList().FindIndex(p => p.Name == "Mic Test")].IsChecked = true;
+                if (PageBody.Content is TabControl mic && mic.Items.Count > 2)
+                {
+                    mic.SelectedIndex = 2;
+                    await Task.Delay(1200);
+                    Save(root, Path.Combine(folder, $"7-mic-{t}-who-is-listening.png"));
+                }
                 var devices = new[]
                 {
                     new Tmtys.Core.Audio.AudioDevice("a", "Headset Earphone (USB Headset)", Tmtys.Core.Audio.Flow.Output, Tmtys.Core.Audio.DeviceState.Ready,

@@ -137,7 +137,7 @@ static class Tests
     public static void TabNamesAreWrittenLikeTitles()
     {
         // Sidebar tabs, sub-tabs (MainWindow.ShowPage) and the problem tabs.
-        var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Sound Check", "Now Playing",
+        var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "Who Is Listening", "6 Places", "Sound Check", "Now Playing",
             "Look", "Mute Key", "New Device Notifications", "Earl", "Logs and Reports", "About" };
         foreach (var t in Tabs.Concat(subTabs).Concat(Diagnose.Names.Values))
             Check(Titles.IsTitleCase(t), $"\"{t}\" is written like a title");
@@ -371,6 +371,24 @@ static class Tests
         Check(bad[0].Area == "Sound" && !bad[0].Ok, "no middle tone: first line");
         Check(bad.Any(l => l.Area == "Balance" && l.Text.Contains("swapped")), "left and right swapped");
         Check(SoundCheck.BalanceRounds(new Random(1)).Distinct().Count() == 3, "each side once");
+    }
+
+    public static void WhoIsListeningShowsAppNamesOnly()
+    {
+        var now = new DateTime(2026, 12, 1, 12, 0, 0, DateTimeKind.Local);
+        var old = now.AddMinutes(-5).ToUniversalTime().ToFileTimeUtc();
+        var users = MicUsers.From(new (string, long, long)[]
+        {
+            ("C:#Users#someone#AppData#Local#Discord#app-1.0.9#Discord.exe", old, 0),
+            ("C:#Program Files (x86)#Steam#steamwebhelper.exe", old - 1000, old),
+            ("Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe", 0, 0),
+            ("C:#Tools#MyRecorder.exe", old - 5000, old - 100),
+        });
+        Check(users.Count == 3 && users[0].Name == "Discord" && users[0].InUse && users[0].HelpKey == "Discord", "in use first, friendly name, help");
+        Check(users.All(u => !u.Name.Contains("someone") && !u.Name.Contains('#')), "no path or user name in the list");
+        Check(users[1].Name == "Steam" && MicUsers.When(users[1], now) == "5 min ago", "last used time");
+        Check(MicUsers.NameOf("Microsoft.WindowsCamera_8wekyb3d8bbwe").Name == "Windows Camera" && MicUsers.NameOf("C:#Tools#MyRecorder.exe").Name == "MyRecorder", "names");
+        Check(MicUsers.Help.Keys.Order().SequenceEqual(new[] { "Discord", "Steam", "Teams", "Zoom" }), "help for Discord, Teams, Zoom, Steam");
     }
 
     public static void ChatOnlyChangesOnlyChat()
