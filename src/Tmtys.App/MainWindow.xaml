@@ -68,6 +68,25 @@
                                         </Path.Data>
                                     </Path>
                                 </Button>
+                                <Button x:Name="QuitButton" Click="OnQuit" Style="{StaticResource GhostButton}" Padding="7,4" Margin="8,0,0,0"
+                                        AutomationProperties.Name="Quit"
+                                        ToolTip="Quit: closes the program fully. The mute key and the tray icon stop.">
+                                    <!-- Pixel power sign: a ring open at the top, and a bar. -->
+                                    <Path Width="18" Height="18" Stretch="Uniform" Fill="{DynamicResource BrownBrush}" SnapsToDevicePixels="True">
+                                        <Path.Data>
+                                            <GeometryGroup FillRule="Nonzero">
+                                                <RectangleGeometry Rect="6,0,2,7"/>
+                                                <RectangleGeometry Rect="3,2,2,2"/>
+                                                <RectangleGeometry Rect="9,2,2,2"/>
+                                                <RectangleGeometry Rect="1,4,2,6"/>
+                                                <RectangleGeometry Rect="11,4,2,6"/>
+                                                <RectangleGeometry Rect="2,10,2,2"/>
+                                                <RectangleGeometry Rect="10,10,2,2"/>
+                                                <RectangleGeometry Rect="4,11,6,2"/>
+                                            </GeometryGroup>
+                                        </Path.Data>
+                                    </Path>
+                                </Button>
                             </WrapPanel>
                         </StackPanel>
                         <StackPanel x:Name="SidebarFooter" DockPanel.Dock="Bottom" Margin="0,10,0,0">

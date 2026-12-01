@@ -82,8 +82,11 @@ public partial class MainWindow : Window
         }
     }
 
+    private void OnQuit(object sender, RoutedEventArgs e) => Quit();
+
     private void Quit()
     {
+        Log.Info("Quit");
         _quitting = true;
         Close();
     }

@@ -22,7 +22,7 @@ Not released yet.
 - **Fix My Problem**: Nobody Hears Me, I Hear Nothing, Too Quiet, Echo, Friends Hear My Game.
 - **App Volumes**: the volume of each app that plays sound now.
 - **Mute key**: Ctrl+Alt+M (change it in Settings > Mute Key) mutes and unmutes your mic in every app and game. A soft beep and a small "MIC MUTED" / "MIC ON" sign show the new state (both can be turned off). It never takes the focus from your game.
-- **Tray icon**: the X button hides the window in the tray, so the mute key keeps working (can be turned off). Click the icon to open; right-click to mute, pick a mic or a speaker, or quit. A red dot shows a muted mic. Only one copy runs: a second start opens the first window.
+- **Tray icon**: the X button hides the window in the tray, so the mute key keeps working (can be turned off). Click the icon to open; right-click to mute, pick a mic or a speaker, or quit. A red dot shows a muted mic. Only one copy runs: a second start opens the first window. The power button next to the gear quits fully.
 - Every change has an Undo button at the bottom.
 - **Settings** (gear next to the Online/Offline sign): theme (Same as Windows, Light, Dark), Earl, logs,
   Report a bug, Request a feature, About.
