@@ -40,7 +40,8 @@ public partial class EarlCorner : UserControl
         Earl.MouseLeftButtonUp += (_, e) => { OnEarlClick(); e.Handled = true; };
         Ufo.MouseLeftButtonUp += (_, e) => { Say("That is not my UFO under the tarp. It is a food truck."); e.Handled = true; };
         Loaded += async (_, _) => await WalkInAsync();
-        Services.HolidayCostume.Changed += OnCostumeChanged;
+        // Subscribe while loaded (the control can be unloaded and loaded again, for example by the layout screenshots).
+        Loaded += (_, _) => { Services.HolidayCostume.Changed -= OnCostumeChanged; Services.HolidayCostume.Changed += OnCostumeChanged; UpdateFrames(); };
         Unloaded += (_, _) => { Services.HolidayCostume.Changed -= OnCostumeChanged; _bounce.Stop(); _blink.Stop(); _idle.Stop(); _pop.Stop(); _type.Stop(); _slip.Stop(); };
     }
 
