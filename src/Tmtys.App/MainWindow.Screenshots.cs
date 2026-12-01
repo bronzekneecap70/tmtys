@@ -88,6 +88,38 @@ public partial class MainWindow
         }
         HolidayCostume.Preview(null);
 
+        // Every Settings tab, and the corner cards (new device card, mute sign), normal window, both themes.
+        foreach (var theme in new[] { ThemeMode.Light, ThemeMode.Dark })
+        {
+            App.PreviewTheme(theme);
+            var t = theme.ToString().ToLowerInvariant();
+            try
+            {
+                OnSettings(this, new RoutedEventArgs());
+                if (PageBody.Content is TabControl tabs)
+                    for (var i = 0; i < tabs.Items.Count; i++)
+                    {
+                        tabs.SelectedIndex = i;
+                        await Task.Delay(800);
+                        var tab = ((string)((TabItem)tabs.Items[i]).Header).ToLowerInvariant().Replace(' ', '-');
+                        Save(root, Path.Combine(folder, $"5-settings-{t}-{tab}.png"));
+                    }
+                var devices = new[]
+                {
+                    new Tmtys.Core.Audio.AudioDevice("a", "Headset Earphone (USB Headset)", Tmtys.Core.Audio.Flow.Output, Tmtys.Core.Audio.DeviceState.Ready,
+                        Tmtys.Core.Audio.FormFactor.Headset, false, false, 0.5f, false),
+                    new Tmtys.Core.Audio.AudioDevice("b", "Headset Microphone (USB Headset)", Tmtys.Core.Audio.Flow.Input, Tmtys.Core.Audio.DeviceState.Ready,
+                        Tmtys.Core.Audio.FormFactor.Headset, false, false, 0.7f, false),
+                };
+                SaveLoose(Views.NewDeviceCard.PreviewContent(devices), Path.Combine(folder, $"6-card-{t}-new-device.png"));
+                SaveLoose(MuteSign.PreviewContent("MIC MUTED", "USB Mic", "PopRedBrush"), Path.Combine(folder, $"6-card-{t}-mute-sign.png"));
+            }
+            catch (Exception ex) when (ex is not OutOfMemoryException)
+            {
+                Log.Error($"Settings screenshot {theme}", ex);
+            }
+        }
+
         App.Settings.Theme = savedTheme;
         Log.Info("Layout screenshots: done");
         Application.Current.Shutdown(0);
@@ -105,6 +137,20 @@ public partial class MainWindow
         }
         var encoder = new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(Render(visual, size.Width, size.Height)));
+        using var file = File.Create(path);
+        encoder.Save(file);
+    }
+
+    /// <summary>A corner card on its own (it is a separate window in the program).</summary>
+    private void SaveLoose(FrameworkElement element, string path)
+    {
+        var host = new Border { Padding = new Thickness(24), Child = element };
+        host.SetResourceReference(Border.BackgroundProperty, "BgBrush");
+        host.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        host.Arrange(new Rect(host.DesiredSize));
+        host.UpdateLayout();
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(Render(host, host.ActualWidth, host.ActualHeight)));
         using var file = File.Create(path);
         encoder.Save(file);
     }

@@ -54,6 +54,19 @@ public sealed class MuteSign : Window
         SizeChanged += (_, _) => PlaceBottomRight();
     }
 
+    /// <summary>Layout screenshots: the sign content without the window.</summary>
+    public static FrameworkElement PreviewContent(string title, string detail, string popKey)
+    {
+        var sign = new MuteSign();
+        sign._title.Text = title;
+        sign._detail.Text = detail;
+        sign._stripe.SetResourceReference(Border.BackgroundProperty, popKey);
+        var content = (FrameworkElement)sign.Content;
+        sign.Content = null;
+        sign.Close();
+        return content;
+    }
+
     public static void Show(string title, string detail, string popKey, double seconds = 2)
     {
         _sign ??= new MuteSign();

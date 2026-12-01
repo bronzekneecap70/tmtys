@@ -64,6 +64,16 @@ public sealed class NewDeviceCard : Window
         };
     }
 
+    /// <summary>Layout screenshots: the card content without the window.</summary>
+    public static FrameworkElement PreviewContent(IReadOnlyList<AudioDevice> devices)
+    {
+        var w = new NewDeviceCard(devices);
+        var content = (FrameworkElement)w.Content;
+        w.Content = null;
+        w.Close();
+        return content;
+    }
+
     public static void Show(IReadOnlyList<AudioDevice> devices)
     {
         _open?.Close();
