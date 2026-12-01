@@ -54,7 +54,7 @@ public sealed class MuteSign : Window
         SizeChanged += (_, _) => PlaceBottomRight();
     }
 
-    public static void Show(string title, string detail, string popKey)
+    public static void Show(string title, string detail, string popKey, double seconds = 2)
     {
         _sign ??= new MuteSign();
         _sign._title.Text = title;
@@ -63,6 +63,7 @@ public sealed class MuteSign : Window
         _sign.Show();
         _sign.PlaceBottomRight();
         _sign._hide.Stop();
+        _sign._hide.Interval = TimeSpan.FromSeconds(seconds);
         _sign._hide.Start();
     }
 

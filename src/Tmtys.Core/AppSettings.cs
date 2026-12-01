@@ -53,6 +53,18 @@ public sealed class AppSettings
     /// <summary>Closing the window keeps the program in the tray, so the mute key keeps working.</summary>
     public bool StayInTray { get; set; } = true;
     public bool TrayNoteShown { get; set; }
+    /// <summary>The "new device" card (first plug-in of a mic, speaker or headset). On by default.</summary>
+    public bool NewDeviceCard { get; set; } = true;
+
+    /// <summary>False (default): ask only the first time a device is plugged in. True: ask each time.</summary>
+    public bool NewDeviceEveryTime { get; set; }
+
+    /// <summary>Seconds until the card closes by itself. 0 = it stays until a click.</summary>
+    public int NewDeviceSeconds { get; set; } = 20;
+
+    /// <summary>Windows ids of the devices the program has seen. Null = first start: everything there now counts as seen.</summary>
+    public List<string>? SeenDevices { get; set; }
+
     /// <summary>Quick Check problems the user ignores (by title). They do not stop "ready". Saved on this PC only.</summary>
     public List<string> IgnoredChecks { get; set; } = new();
 

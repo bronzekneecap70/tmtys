@@ -138,7 +138,7 @@ static class Tests
     {
         // Sidebar tabs, sub-tabs (MainWindow.ShowPage) and the problem tabs.
         var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Now Playing",
-            "Look", "Mute Key", "Earl", "Logs and Reports", "About" };
+            "Look", "Mute Key", "New Device Notifications", "Earl", "Logs and Reports", "About" };
         foreach (var t in Tabs.Concat(subTabs).Concat(Diagnose.Names.Values))
             Check(Titles.IsTitleCase(t), $"\"{t}\" is written like a title");
         Check(!Titles.IsTitleCase("Fix my problem") && Titles.IsTitleCase("Speakers and Headsets"), "the check itself works");
@@ -218,6 +218,23 @@ static class Tests
         Check(new AppSettings().MuteHotkey == Hotkey.Default && new AppSettings().StayInTray, "defaults: Ctrl+Alt+M, stay in tray");
         var blip = Signal.Blip(48000, 440);
         Check(blip.Max(Math.Abs) <= 0.121f && Math.Abs(blip[0]) < 0.001 && Math.Abs(blip[^1]) < 0.01, "mute sound is soft, no clicks");
+    }
+
+    public static void NewDeviceIsAskedOnlyTheFirstTime()
+    {
+        var seen = new List<string> { "mic", "spk" };
+        var head = Spk(id: "hs", def: false, name: "Headset Earphone", ff: FormFactor.Headset, chat: false);
+        var headMic = Mic(id: "hsmic", def: false, name: "Headset Microphone", chat: false);
+        var now = Snap(Mic(), Spk(), head, headMic);
+        var ask = NewDevices.Find(now, seen);
+        Check(ask.Count == 2 && ask[0].Id == "hs" && NewDevices.Title(ask) == "New headset", "plugged-in headset: one card, speaker part first");
+        seen.AddRange(NewDevices.Unseen(now, seen).Select(d => d.Id));
+        Check(NewDevices.Find(now, seen).Count == 0, "plugged in again: not asked again");
+        Check(NewDevices.Find(Snap(Mic(), Spk(def: false), Spk(id: "new", def: true)), new[] { "mic", "spk" }).Count == 0, "Windows already uses the new one: no card");
+        Check(NewDevices.Find(Snap(Mic(), Spk(), Mic(id: "off", def: false, st: DeviceState.TurnedOff)), new[] { "mic", "spk" }).Count == 0, "a turned-off device: no card");
+        Check(NewDevices.Title(new[] { Mic(id: "m2", def: false) }) == "New mic", "title for one mic");
+        var before = NewDevices.ReadyIds(Snap(Mic(), Spk()));
+        Check(NewDevices.FindPluggedIn(before, now).Count == 2 && NewDevices.FindPluggedIn(NewDevices.ReadyIds(now), now).Count == 0, "every-time mode: plugged in again is asked, no change is not");
     }
 
     public static void MutedMicIsFoundAndFixable()

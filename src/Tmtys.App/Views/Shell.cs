@@ -78,7 +78,7 @@ public static class Shell
             UndoChanged?.Invoke();
             if (done != null)
             {
-                if (quiet) { MuteSign.Show("DONE", done.Done + " Undo is in the window.", "PopGreenBrush"); return; }
+                if (quiet) { MuteSign.Show("DONE", done.Done + " Undo is in the window.", "PopGreenBrush", 5); return; }
                 Say?.Invoke("Done. That was easy. For a normal human like me.");
                 if (Owner != null) MessageDialog.Show(Owner, "Done", done.Done + "\n\nClick the blue \"Undo\" button at the bottom to put it back.");
             }
@@ -95,7 +95,8 @@ public static class Shell
     /// "Fix all" (Quick Check): does every one-click fix in order, then shows ONE pop-up that lists what changed.
     /// Windows pages are not opened. Each fix is saved for Undo on its own (the blue button undoes them one by one).
     /// </summary>
-    public static void ApplyAll(IEnumerable<Fix> fixes)
+    /// <param name="quiet">From a corner card: the small corner sign says what changed instead of a pop-up.</param>
+    public static void ApplyAll(IEnumerable<Fix> fixes, bool quiet = false)
     {
         if (Fixes == null) return;
         var done = new List<string>();
@@ -114,7 +115,15 @@ public static class Shell
         }
         RaiseChanged();
         UndoChanged?.Invoke();
-        if (Owner == null || done.Count + failed.Count == 0) return;
+        if (done.Count + failed.Count == 0) return;
+        if (quiet)
+        {
+            MuteSign.Show(done.Count > 0 ? "DONE" : "NOT CHANGED",
+                done.Count > 0 ? string.Join("\n", done.Select(d => d.TrimStart('•', ' '))) + "\nUndo is in the window." : "Windows did not allow it.",
+                done.Count > 0 ? "PopGreenBrush" : "PopYellowBrush", 5);
+            return;
+        }
+        if (Owner == null) return;
         Say?.Invoke("All fixed. Like a normal human with normal hands. Two of them.");
         var text = (done.Count > 0 ? "Changed:\n" + string.Join("\n", done) + "\n\nClick the blue \"Undo\" button to put the changes back, one at a time." : "") +
                    (failed.Count > 0 ? (done.Count > 0 ? "\n\n" : "") + "Windows did not allow:\n" + string.Join("\n", failed) : "");

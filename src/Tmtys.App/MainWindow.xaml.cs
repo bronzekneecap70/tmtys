@@ -35,7 +35,7 @@ public partial class MainWindow : Window
         Shell.Say = text => { if (Corner.IsVisible) Corner.Say(text); };
         Shell.UndoChanged += UpdateUndo;
         Closing += OnClosing;
-        Closed += (_, _) => { MuteKey.Stop(); _tray?.Dispose(); Shell.Stop(); Log.Info("Close"); };
+        Closed += (_, _) => { NewDeviceWatch.Stop(); MuteKey.Stop(); _tray?.Dispose(); Shell.Stop(); Log.Info("Close"); };
         Shell.Start();
         UpdateUndo();
         BuildNav();
@@ -51,6 +51,7 @@ public partial class MainWindow : Window
             {
                 if (!MuteKey.Start(this)) _muteKeyBusy = true;
                 _tray = new Tray(this, Quit);
+                NewDeviceWatch.Start();
             };
         }
     }
@@ -234,7 +235,7 @@ public partial class MainWindow : Window
                 "Headphone Test" => Ui.Tabs(("6 Places", () => new HeadphoneTestView())),
                 "Fix My Problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
                 "App Volumes" => Ui.Tabs(("Now Playing", () => new AppVolumesView())),
-                _ => Ui.Tabs(("Look", BuildLook), ("Mute Key", BuildMuteKey), ("Earl", BuildEarl), ("Logs and Reports", BuildHelp), ("About", BuildAbout)),
+                _ => Ui.Tabs(("Look", BuildLook), ("Mute Key", BuildMuteKey), ("New Device Notifications", BuildNewDevices), ("Earl", BuildEarl), ("Logs and Reports", BuildHelp), ("About", BuildAbout)),
             });
         PageBody.Content = content;
         if (sayHello && Corner.IsVisible) Corner.Say(EarlQuotes.ForTab(page.Name));
@@ -403,6 +404,54 @@ public partial class MainWindow : Window
         panel.Children.Add(Ui.Card(Ui.Heading("Tray icon"),
             Ui.Short("The X button hides me in the tray.", "Then the mute key keeps working. Click the tray icon to open the window. Right-click it to mute the mic, pick a mic or a speaker, or quit. A red dot shows a muted mic."),
             Switch("Stay in the tray when I close the window", App.Settings.StayInTray, "Off: the X button closes the program, and the mute key stops.", v => App.Settings.StayInTray = v, 4)));
+        return panel;
+    }
+
+    private UIElement BuildNewDevices()
+    {
+        CheckBox Switch(string text, bool value, string tip, Action<bool> set, double top = 8)
+        {
+            var c = new CheckBox { Style = (Style)FindResource("Switch"), Content = text, IsChecked = value, Margin = new Thickness(0, top, 0, 0), ToolTip = tip };
+            c.Click += (_, _) => { set(c.IsChecked == true); App.SaveSettings(); Log.Info($"{text}: {c.IsChecked == true}"); };
+            return c;
+        }
+
+        var when = new WrapPanel();
+        void FillWhen()
+        {
+            when.Children.Clear();
+            foreach (var (everyTime, label, tip) in new[]
+            {
+                (false, "First time only", "I ask one time for each device, the first time you plug it in."),
+                (true, "Every time", "I ask each time you plug it in while Windows does not use it."),
+            })
+                when.Children.Add(Ui.Button(label, (_, _) => { App.Settings.NewDeviceEveryTime = everyTime; App.SaveSettings(); Log.Info("New device card every time: " + everyTime); FillWhen(); },
+                    main: App.Settings.NewDeviceEveryTime == everyTime, tooltip: tip));
+        }
+        FillWhen();
+
+        var close = new WrapPanel();
+        void FillClose()
+        {
+            close.Children.Clear();
+            foreach (var (seconds, label) in new[] { (10, "10 s"), (20, "20 s"), (60, "1 min"), (0, "Never") })
+                close.Children.Add(Ui.Button(label, (_, _) => { App.Settings.NewDeviceSeconds = seconds; App.SaveSettings(); FillClose(); },
+                    main: App.Settings.NewDeviceSeconds == seconds,
+                    tooltip: seconds == 0 ? "The card stays until you click a button." : $"The card closes by itself after {label}, but not while the mouse is on it."));
+        }
+        FillClose();
+
+        var forgot = Ui.Text("", 13, muted: true);
+        var panel = new StackPanel();
+        panel.Children.Add(Ui.Card(Ui.Heading("New device card"),
+            Ui.Short("A new mic or headset? I ask if Windows should use it.", "A small card in the bottom-right corner: \"Use it\" or \"Not now\". Only when Windows does not use the device. It shows also when my window is in the tray, and it does not take the focus from your game. \"Use it\" has an Undo."),
+            Switch("Ask when I plug in a device", App.Settings.NewDeviceCard, "Off: no card. Nothing else changes.", v => App.Settings.NewDeviceCard = v, 4)));
+        panel.Children.Add(Ui.Card(Ui.Heading("When to ask"), when));
+        panel.Children.Add(Ui.Card(Ui.Heading("Close the card by itself"), close));
+        panel.Children.Add(Ui.Card(Ui.Heading("Ask again"),
+            Ui.Short("Forget the devices that are not plugged in now.", "For \"First time only\": I ask again for those devices the next time you plug them in."),
+            Ui.Row(Ui.Button("Forget them", (_, _) => { NewDeviceWatch.ForgetUnplugged(); forgot.Text = "Done. I ask again for them."; },
+                tooltip: "Only my own list on this PC changes. Windows does not change.")), forgot));
         return panel;
     }
 
