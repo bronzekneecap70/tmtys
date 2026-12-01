@@ -68,6 +68,9 @@ public sealed class AppSettings
     /// <summary>Windows ids of the devices the program has seen. Null = first start: everything there now counts as seen.</summary>
     public List<string>? SeenDevices { get; set; }
 
+    /// <summary>The 3 setups (Gaming, Meeting, Music; the user can rename them). Saved on this PC only.</summary>
+    public List<Tmtys.Core.Audio.Setup> Setups { get; set; } = Tmtys.Core.Audio.Setups.Defaults();
+
     /// <summary>Quick Check problems the user ignores (by title). They do not stop "ready". Saved on this PC only.</summary>
     public List<string> IgnoredChecks { get; set; } = new();
 

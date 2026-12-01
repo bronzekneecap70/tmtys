@@ -17,7 +17,7 @@ static class Tests
 {
     static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
 
-    static readonly string[] Tabs = { "Quick Check", "My Devices", "Mic Test", "Headphone Test", "Fix My Problem", "App Volumes", "Settings" };
+    static readonly string[] Tabs = { "Quick Check", "My Devices", "Setups", "Mic Test", "Headphone Test", "Fix My Problem", "App Volumes", "Settings" };
 
     public static void EarlHasAllThreeCatchphrases()
     {
@@ -333,6 +333,27 @@ static class Tests
         run.UndoLast();
         Check(Enum.GetValues<DeviceRole>().All(r => a.Defaults[(Flow.Input, r)] == "a"), "undo puts a back");
         Check(run.UndoCount == 0 && run.UndoLast() == null, "nothing left");
+    }
+
+    public static void SetupPutsEverythingBackWithOneUndo()
+    {
+        var a = new FakeAudio { Devices = { Mic("m1", vol: 0.5f), Mic("m2", def: false, vol: 0.3f), Spk("s1", vol: 0.4f), Spk("hs", def: false, vol: 0.9f, ff: FormFactor.Headset) } };
+        foreach (var r in Enum.GetValues<DeviceRole>()) { a.Defaults[(Flow.Input, r)] = "m1"; a.Defaults[(Flow.Output, r)] = "s1"; }
+        var gaming = new Setup { Name = "Gaming", MicId = "m2", MicName = "M2", MicVolume = 0.8f, SpeakerId = "hs", SpeakerName = "HS", SpeakerVolume = 0.25f };
+        var run = new FixRunner(a);
+        run.Apply(new Fix.UseSetup(gaming));
+        Check(a.Defaults[(Flow.Input, DeviceRole.Communications)] == "m2" && a.Defaults[(Flow.Output, DeviceRole.Console)] == "hs", "setup devices on all jobs");
+        Check(a.Devices.First(d => d.Id == "m2").Volume == 0.8f && a.Devices.First(d => d.Id == "hs").Volume == 0.25f, "setup volumes");
+        Check(run.UndoCount == 1, "one Undo entry for the whole setup");
+        run.UndoLast();
+        Check(a.Defaults[(Flow.Input, DeviceRole.Console)] == "m1" && a.Defaults[(Flow.Output, DeviceRole.Communications)] == "s1"
+              && a.Devices.First(d => d.Id == "hs").Volume == 0.9f, "one Undo puts devices and volumes back");
+        var snap = new AudioSnapshot(new[] { Mic("m1"), Spk("s1", vol: 0.6f) }, Array.Empty<AppSound>(), MicPrivacy.Allowed);
+        var saved = new Setup { Name = "Music" };
+        Setups.SaveNow(saved, snap);
+        Check(saved.IsSaved && Setups.IsActive(saved, snap) && Setups.Missing(saved, snap) == null, "save now: active, nothing missing");
+        Check(Setups.Missing(gaming, snap) is { } m && m.Contains("M2") && m.Contains("HS"), "missing devices are named");
+        Check(Setups.Defaults().Select(x => x.Name).SequenceEqual(new[] { "Gaming", "Meeting", "Music" }) && Setups.Icons.Length == 8, "3 setups, 8 icons");
     }
 
     public static void ChatOnlyChangesOnlyChat()

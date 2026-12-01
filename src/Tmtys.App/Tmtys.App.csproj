@@ -17,7 +17,7 @@
     <Product>Take Me To Your Speaker</Product>
     <Company>Take Me To Your Speaker</Company>
     <Description>Helps you fix your mic and your speakers or headset, in plain words.</Description>
-    <Version>0.8.0</Version>
+    <Version>0.9.0</Version>
 
     <!-- Reproducible build without local paths or debug files in the .exe. -->
     <Deterministic>true</Deterministic>

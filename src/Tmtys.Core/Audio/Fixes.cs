@@ -15,6 +15,8 @@ public abstract record Fix(string Button)
     public sealed record UnmuteApp(int ProcessId, string AppName) : Fix("Unmute this app");
     public sealed record SetAppVolume(int ProcessId, string AppName, float Volume) : Fix($"Set app volume to {Percent(Volume)}");
     public sealed record OpenPage(string Target, string Label) : Fix(Label);
+    /// <summary>A saved setup: devices (all three jobs) and volumes. One Undo puts all of it back.</summary>
+    public sealed record UseSetup(Setup Setup) : Fix("Use");
 
     public static string Percent(float v) => $"{Math.Round(v * 100)}%";
 }
@@ -46,6 +48,7 @@ public sealed class FixRunner
             Fix.SetVolume f => Volume(f),
             Fix.UnmuteApp f => AppMute(f),
             Fix.SetAppVolume f => AppVolume(f),
+            Fix.UseSetup f => UseSetup(f.Setup),
             Fix.OpenPage => null,
             _ => throw new ArgumentOutOfRangeException(nameof(fix)),
         };
@@ -107,6 +110,32 @@ public sealed class FixRunner
         var before = _audio.Read().Devices.FirstOrDefault(d => d.Id == id)?.Muted ?? true;
         _audio.SetMuted(id, false);
         return new UndoEntry($"\"{name}\" is not muted now.", $"\"{name}\" is muted again.", () => _audio.SetMuted(id, before));
+    }
+
+    private UndoEntry UseSetup(Setup setup)
+    {
+        var now = _audio.Read();
+        var oldDefaults = new[] { Flow.Input, Flow.Output }.SelectMany(f => AllRoles.Select(r => (f, r, id: _audio.GetDefaultId(f, r)))).ToList();
+        var oldVolumes = new[] { setup.MicId, setup.SpeakerId }.Where(id => id != null)
+            .Select(id => (id: id!, volume: now.Devices.FirstOrDefault(d => d.Id == id)?.Volume)).ToList();
+        void Restore()
+        {
+            foreach (var (id, volume) in oldVolumes) if (volume is { } v) _audio.SetVolume(id, v);
+            foreach (var (_, role, id) in oldDefaults) if (id != null) _audio.SetDefault(id, new[] { role });
+        }
+        try
+        {
+            if (setup.MicId != null) _audio.SetDefault(setup.MicId, AllRoles);
+            if (setup.SpeakerId != null) _audio.SetDefault(setup.SpeakerId, AllRoles);
+            if (setup.MicId != null && setup.MicVolume is { } mv) _audio.SetVolume(setup.MicId, mv);
+            if (setup.SpeakerId != null && setup.SpeakerVolume is { } sv) _audio.SetVolume(setup.SpeakerId, sv);
+        }
+        catch
+        {
+            Restore(); // all or nothing: a half setup is worse than none
+            throw;
+        }
+        return new UndoEntry($"Setup \"{setup.Name}\" is on.", $"Your sound is back as it was before \"{setup.Name}\".", Restore);
     }
 
     private UndoEntry Volume(Fix.SetVolume f)

@@ -57,6 +57,7 @@ public static class EarlQuotes
     {
         "Quick Check" => "One click before your game. Like a pre-flight check. I mean... a pre-GAME check. I never fly. Normal human.",
         "My Devices" => "These are your sound gadgets. I also have gadgets. Normal ones.",
+        "Setups" => "One click for game night. On my home planet we... I mean, in Ohio, we call that smart.",
         "Mic Test" => "Say something, fellow human. I will listen with my two normal ears.",
         "Headphone Test" => "Six places. Tell me what you hear.",
         "Fix My Problem" => "Pick your problem. I fix sound. I do not fix spaceships. I mean... I do not fix CARS. Normal cars.",

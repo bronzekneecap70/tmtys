@@ -75,6 +75,7 @@ public sealed class Tray : IDisposable
             var snap = Shell.Read(fresh: true);
             menu.Items.Add(Devices("Mic", snap.Inputs, Flow.Input));
             menu.Items.Add(Devices("Speaker or headset", snap.Outputs, Flow.Output));
+            menu.Items.Add(SetupMenu(snap));
             menu.Items.Add(new Separator());
         }
         menu.Items.Add(Item("Open Take Me To Your Speaker", Open));
@@ -100,6 +101,22 @@ public sealed class Tray : IDisposable
             var choice = Item(d.Name, () => Shell.ApplyFix(new Fix.UseDevice(device.Id, flow, device.Name), quiet: true));
             choice.IsChecked = d.IsDefault;
             choice.IsEnabled = !d.IsDefault;
+            item.Items.Add(choice);
+        }
+        return item;
+    }
+
+    private static MenuItem SetupMenu(AudioSnapshot snap)
+    {
+        var item = new MenuItem { Header = "Setups" };
+        foreach (var setup in App.Settings.Setups)
+        {
+            var s = setup;
+            var choice = Item(setup.Name, () => SetupsView.Use(s, quiet: true));
+            choice.Icon = null;
+            choice.IsChecked = Setups.IsActive(setup, snap);
+            choice.IsEnabled = setup.IsSaved && Setups.Missing(setup, snap) == null && !choice.IsChecked;
+            if (!setup.IsSaved) choice.Header = setup.Name + " (not saved)";
             item.Items.Add(choice);
         }
         return item;

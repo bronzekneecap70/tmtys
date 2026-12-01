@@ -15,6 +15,8 @@ public static class Pages
             "Listens to your mic for 3 seconds (only the level, nothing is saved) and checks mute, volume, the mic privacy setting and the devices for chat apps. Fixes happen only after you click, with Undo.", ShowLine: false),
         new Page("My Devices", "PopRedBrush", "Your mics and speakers. Pick the one Windows uses.",
             "Windows uses one default mic and one default speaker or headset. \"Use this one\" changes the default. You can undo it."),
+        new Page("Setups", "PopYellowBrush", "Save your sound for gaming, meetings or music. Switch in one click.",
+            "A setup keeps the mic, the speaker or headset and their volumes. \"Use\" puts them all back. The blue Undo puts your old sound back. The tray menu has your setups too."),
         new Page("Mic Test", "PopYellowBrush", "Talk, see the level, and hear yourself back.",
             "The 5 second recording stays in memory only. It is never saved and it is deleted after you hear it."),
         new Page("Headphone Test", "PopGreenBrush", "A sound from 6 places: left, right, front, back, up and down.",
