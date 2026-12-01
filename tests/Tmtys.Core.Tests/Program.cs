@@ -103,6 +103,8 @@ static class Tests
         Check(Bright(Direction.Back) < Bright(Direction.Front), "behind is darker than in front");
         Check(Bright(Direction.Down) < Bright(Direction.Up), "below is darker than above");
         Check(!Directions.IsEstimate(Direction.Left) && Directions.IsEstimate(Direction.Up), "only up/down/front/back are estimates");
+        Check(AppSettings.TestAmplitude(50) == 0.2f && AppSettings.TestAmplitude(100) == 0.4f && AppSettings.TestAmplitude(0) > 0, "test volume: 50% is normal, never silent");
+        Check(new AppSettings().TestVolume == 50, "test volume starts at 50%");
         var chime = Directions.Chime(rate);
         Check(chime.Max(Math.Abs) <= 1.0001 && Math.Abs(chime[0]) < 0.01 && Math.Abs(chime[^1]) < 0.01, "the chime starts and ends softly (no clicks)");
     }

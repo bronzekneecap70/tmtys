@@ -49,6 +49,7 @@ public sealed class HeadphoneTestView : StackPanel
         _status.Text = "Put on your headphones. You hear a short sound from 6 places. Tell me if each one sounds right.";
         ShowStartButtons();
 
+        Children.Add(VolumeCard(output));
         var card = Ui.Card(Ui.Heading("6 Places"), header, _status, _buttons);
         Children.Add(card);
 
@@ -64,6 +65,44 @@ public sealed class HeadphoneTestView : StackPanel
             ((StackPanel)more.Child).Children.Add(Ui.Row(Ui.Button("Open Windows sound settings", (_, _) => Shell.OpenPage("ms-settings:sound"),
                 tooltip: "For real 3D: open your headphones in the list, and set \"Spatial sound\" to \"Windows Sonic for Headphones\". I change nothing there.")));
         Children.Add(more);
+    }
+
+    private static float Amplitude => Tmtys.Core.AppSettings.TestAmplitude(App.Settings.TestVolume);
+
+    /// <summary>
+    /// The test volume card: a slider for the loudness of the test sound only, and "Play a sample" so the user
+    /// knows what comes before the test starts. The Windows volume is shown, because it also limits the sound.
+    /// </summary>
+    private Border VolumeCard(Tmtys.Core.Audio.AudioDevice output)
+    {
+        var percent = Ui.Text($"{App.Settings.TestVolume}%", 13, muted: true, margin: new Thickness(10, 0, 12, 0));
+        percent.VerticalAlignment = VerticalAlignment.Center;
+        var slider = new Slider { Minimum = 5, Maximum = 100, Value = App.Settings.TestVolume, Width = 240, VerticalAlignment = VerticalAlignment.Center,
+            IsMoveToPointEnabled = true, SmallChange = 5, LargeChange = 10, TickFrequency = 5, IsSnapToTickEnabled = true,
+            ToolTip = "How loud the test sound is. This changes only the test sound, not your Windows volume." };
+        slider.ValueChanged += (_, e) => percent.Text = $"{Math.Round(e.NewValue)}%";
+        slider.PreviewMouseLeftButtonUp += (_, _) => SaveVolume(slider);
+        slider.LostKeyboardFocus += (_, _) => SaveVolume(slider);
+
+        var row = new WrapPanel();
+        row.Children.Add(slider);
+        row.Children.Add(percent);
+        row.Children.Add(Ui.Button("Play a sample", async (_, _) => { SaveVolume(slider); await PlayAsync(Direction.Front); },
+            tooltip: "Plays the test sound one time at this volume, so you know what to expect."));
+
+        var windows = output.Volume is { } v
+            ? $"Windows volume of {output.Name}: {Math.Round(v * 100)}%. It also changes how loud the test sounds."
+            : "Windows did not tell the volume of this device.";
+        return Ui.Card(Ui.Heading("Test Volume"), row, Ui.Text(windows, 12, muted: true, margin: new Thickness(0, 6, 0, 0)));
+    }
+
+    private static void SaveVolume(Slider slider)
+    {
+        var value = (int)Math.Round(slider.Value);
+        if (value == App.Settings.TestVolume) return;
+        App.Settings.TestVolume = value;
+        App.SaveSettings();
+        Log.Info($"Test volume: {value}%");
     }
 
     private void ShowStartButtons()
@@ -82,7 +121,7 @@ public sealed class HeadphoneTestView : StackPanel
             {
                 try
                 {
-                    await SpatialSound.PlayAsync(_deviceId, direction);
+                    await SpatialSound.PlayAsync(_deviceId, direction, Amplitude);
                     return true;
                 }
                 catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidOperationException or InvalidCastException or ArgumentException)
@@ -92,7 +131,7 @@ public sealed class HeadphoneTestView : StackPanel
                 }
             }
             if (Shell.Audio?.DefaultDevice(Flow.Output) is not { } speaker) { _status.Text = "I find no headphones or speakers."; return false; }
-            try { await SoundPlayer.DirectionAsync(speaker, direction); return true; }
+            try { await SoundPlayer.DirectionAsync(speaker, direction, Amplitude); return true; }
             finally { speaker.Dispose(); }
         }
         catch (Exception ex) when (AudioErrors.Is(ex))

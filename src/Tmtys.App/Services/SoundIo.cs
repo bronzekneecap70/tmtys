@@ -140,10 +140,10 @@ public static class SoundPlayer
     }
 
     /// <summary>The headphone test sound from one place, as a stereo estimate (normal headphones, no spatial sound).</summary>
-    public static Task DirectionAsync(MMDevice speaker, Direction direction)
+    public static Task DirectionAsync(MMDevice speaker, Direction direction, float amplitude)
     {
         var (rate, channels) = Format(speaker);
-        return PlayAsync(speaker, Directions.Make(direction, rate, channels), rate, channels);
+        return PlayAsync(speaker, Directions.Make(direction, rate, channels, amplitude), rate, channels);
     }
 
     /// <summary>Mono sound (for example the mic test) on all channels of the speaker.</summary>

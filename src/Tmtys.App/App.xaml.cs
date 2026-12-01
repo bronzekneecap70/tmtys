@@ -109,6 +109,12 @@ public partial class App : Application
         Settings.Theme = mode;
         Settings.DarkMode = mode == ThemeMode.Dark;
         ApplyTheme();
+        SaveSettings();
+    }
+
+    /// <summary>Saves the settings on this PC (a failed write is logged, never shown as an error).</summary>
+    public static void SaveSettings()
+    {
         if (!Settings.Save(AppSettings.DefaultPath)) Services.Log.Warn("Settings were not saved (Windows did not allow the write)");
     }
 

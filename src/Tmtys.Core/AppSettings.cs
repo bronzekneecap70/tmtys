@@ -42,6 +42,12 @@ public sealed class AppSettings
     };
     public bool ShowEarl { get; set; } = true;
 
+    /// <summary>Loudness of the program's own test sounds, 5 to 100 percent (Windows volume is not changed).</summary>
+    public int TestVolume { get; set; } = 50;
+
+    /// <summary>The sample level for a test volume: 50% is the normal level (0.2), 100% is 0.4.</summary>
+    public static float TestAmplitude(int percent) => 0.4f * Math.Clamp(percent, 5, 100) / 100f;
+
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
     public static string DefaultPath => Path.Combine(
