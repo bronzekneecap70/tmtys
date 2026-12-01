@@ -47,6 +47,52 @@ public static class Diagnose
         return list.OrderBy(f => f.Level switch { FindingLevel.Problem => 0, FindingLevel.CheckYourself => 1, _ => 2 }).ToList();
     }
 
+    // ---------- Quick Check ----------
+
+    /// <summary>
+    /// Quick Check: one button before a game or a call. The Windows checks for mic and sound in one list,
+    /// plus the 3-second mic level (<paramref name="voice"/>; null when the mic could not listen).
+    /// No "check yourself" lines: it stays short. Ready = no problem found.
+    /// </summary>
+    public static IReadOnlyList<Finding> Quick(AudioSnapshot s, LevelStats? voice)
+    {
+        var f = new List<Finding>();
+        Privacy(s, f);
+        f.RemoveAll(x => x.Level == FindingLevel.CheckYourself);
+        var mic = MicBasics(s, f);
+        if (mic != null)
+        {
+            if (mic.IsLoopback) f.Add(LoopbackMic(s, mic));
+            ChatMic(s, mic, f);
+            if (voice != null && !mic.IsLoopback && mic.Muted != true) f.Add(Voice(mic, voice));
+        }
+        var output = OutputBasics(s, f);
+        if (output != null)
+        {
+            Apps(s, f, quiet: false);
+            ChatOutput(s, output, f);
+        }
+        return f.OrderBy(x => x.Level == FindingLevel.Problem ? 0 : 1).ToList();
+    }
+
+    public static bool IsReady(IEnumerable<Finding> findings) => findings.All(x => x.Level != FindingLevel.Problem);
+
+    /// <summary>The 3-second level: the user says something. Silence, too quiet, too loud, or good.</summary>
+    public static Finding Voice(AudioDevice mic, LevelStats voice)
+    {
+        var volume = mic.Volume ?? 1f;
+        if (voice.Peak < 0.01)
+            return new Finding(FindingLevel.Problem, "Your mic hears nothing",
+                $"\"{mic.Name}\" sent silence. Check the mute switch on your headset, and that the mic is plugged in.");
+        if (voice.ClippedFraction > 0.005 || voice.Peak >= 0.995)
+            return new Finding(FindingLevel.Problem, "Your mic is too loud", "Your voice clips (sounds broken). Turn the mic volume down a bit.",
+                volume > 0.2f ? new Fix.SetVolume(mic.Id, mic.Name, Math.Max(0.1f, volume - 0.2f)) : null);
+        if (Signal.ToDb(voice.Rms) < -48)
+            return new Finding(FindingLevel.Problem, "Your mic is quiet", "Friends may hear you too quietly. Move the mic closer, or turn it up.",
+                volume < 0.95f ? new Fix.SetVolume(mic.Id, mic.Name, Math.Min(1f, volume + 0.2f)) : null);
+        return new Finding(FindingLevel.Ok, "Your mic hears you", "The level is good.");
+    }
+
     // ---------- Nobody Hears Me ----------
 
     private static List<Finding> NobodyHearsMe(AudioSnapshot s)

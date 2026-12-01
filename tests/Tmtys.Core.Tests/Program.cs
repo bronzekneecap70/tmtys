@@ -17,7 +17,7 @@ static class Tests
 {
     static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
 
-    static readonly string[] Tabs = { "My Devices", "Mic Test", "Headphone Test", "Fix My Problem", "App Volumes", "Settings" };
+    static readonly string[] Tabs = { "Quick Check", "My Devices", "Mic Test", "Headphone Test", "Fix My Problem", "App Volumes", "Settings" };
 
     public static void EarlHasAllThreeCatchphrases()
     {
@@ -30,7 +30,7 @@ static class Tests
 
     public static void EarlNeverSpeaksInTheThirdPerson()
     {
-        foreach (var s in EarlQuotes.Idle.Concat(Tabs.Select(EarlQuotes.ForTab)).Concat(Enum.GetValues<Holiday>().SelectMany(Holidays.Quotes)))
+        foreach (var s in EarlQuotes.Idle.Concat(Tabs.Select(EarlQuotes.ForTab)).Concat(Enum.GetValues<Holiday>().SelectMany(Holidays.Quotes)).Concat(EarlQuotes.QuickReady).Concat(EarlQuotes.QuickNotReady))
             Check(!Regex.IsMatch(s, @"\b(Earl|EARL)\b"), $"\"{s}\" must not name Earl (he says \"I\")");
     }
 
@@ -137,7 +137,7 @@ static class Tests
     public static void TabNamesAreWrittenLikeTitles()
     {
         // Sidebar tabs, sub-tabs (MainWindow.ShowPage) and the problem tabs.
-        var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Now Playing",
+        var subTabs = new[] { "Before You Play", "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Now Playing",
             "Look", "Earl", "Logs and Reports", "About" };
         foreach (var t in Tabs.Concat(subTabs).Concat(Diagnose.Names.Values))
             Check(Titles.IsTitleCase(t), $"\"{t}\" is written like a title");
@@ -186,6 +186,22 @@ static class Tests
 
     static bool Has(IReadOnlyList<Finding> f, FindingLevel level, string titlePart) =>
         f.Any(x => x.Level == level && x.Title.Contains(titlePart, StringComparison.OrdinalIgnoreCase));
+
+    public static void QuickCheckFindsProblemsAndSaysReady()
+    {
+        var good = new LevelStats(0.3, 0.05, 0);
+        var ok = Diagnose.Quick(Snap(Mic(), Spk()), good);
+        Check(Diagnose.IsReady(ok) && Has(ok, FindingLevel.Ok, "hears you"), "all good: ready");
+        Check(ok.All(x => x.Level != FindingLevel.CheckYourself), "no check-yourself lines (short)");
+        var muted = Diagnose.Quick(Snap(Mic(muted: true), Spk(vol: 0f)), good);
+        Check(!Diagnose.IsReady(muted) && muted[0].Level == FindingLevel.Problem, "problems first, not ready");
+        Check(Has(muted, FindingLevel.Problem, "muted") && Has(muted, FindingLevel.Problem, "volume is at zero"), "mic muted and sound at 0 both found");
+        Check(!muted.Any(x => x.Title.Contains("hears")), "no voice line for a muted mic");
+        Check(Has(Diagnose.Quick(Snap(Mic(), Spk()), new LevelStats(0.002, 0.0005, 0)), FindingLevel.Problem, "hears nothing"), "silence");
+        var loud = Diagnose.Quick(Snap(Mic(vol: 0.9f), Spk()), new LevelStats(1.0, 0.4, 0.02));
+        Check(loud.First(x => x.Title.Contains("too loud")).Fix is Fix.SetVolume { Volume: < 0.9f }, "too loud: fix turns the mic down");
+        Check(Diagnose.IsReady(Diagnose.Quick(Snap(Mic(), Spk()), null)), "no mic level (could not listen): still works");
+    }
 
     public static void MutedMicIsFoundAndFixable()
     {
@@ -423,7 +439,7 @@ static class Tests
 
     public static void AlienHintsAreAlwaysCorrected()
     {
-        var hint = new Regex(@"planet|spaceship|alien|UFO|where I come from", RegexOptions.IgnoreCase);
+        var hint = new Regex(@"planet|spaceship|alien|UFO|where I come from|launch|pre-flight|Houston", RegexOptions.IgnoreCase);
         var fix = new Regex(@"I mean|Ohio|food truck|freckle|Plan!|normal", RegexOptions.IgnoreCase);
         foreach (var s in EarlQuotes.Idle.Concat(Tabs.Select(EarlQuotes.ForTab)))
             if (hint.IsMatch(s)) Check(fix.IsMatch(s), $"\"{s}\" lets it slip but does not correct it");

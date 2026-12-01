@@ -37,8 +37,25 @@ public static class EarlQuotes
     }).ToArray();
 
     /// <summary>What Earl says when the user opens a tab. Unknown tabs get a catchphrase.</summary>
+    /// <summary>Quick Check: all good.</summary>
+    public static readonly IReadOnlyList<string> QuickReady = new[]
+    {
+        "Ready for launch! I mean... ready for your GAME. A normal game.",
+        "Mic on, sound on. Go get them, fellow human.",
+        "All systems go. Sound systems. Just the sound ones.",
+    };
+
+    /// <summary>Quick Check: a problem was found.</summary>
+    public static readonly IReadOnlyList<string> QuickNotReady = new[]
+    {
+        "Houston, we have a problem. I mean... I have never met Houston. The list shows it.",
+        "Not ready yet. Click the fix buttons from the top.",
+        "Something is off. Do not worry, the fix is one click away.",
+    };
+
     public static string ForTab(string tab) => tab switch
     {
+        "Quick Check" => "One click before your game. Like a pre-flight check. I mean... a pre-GAME check. I never fly. Normal human.",
         "My Devices" => "These are your sound gadgets. I also have gadgets. Normal ones.",
         "Mic Test" => "Say something, fellow human. I will listen with my two normal ears.",
         "Headphone Test" => "Six places. Tell me what you hear.",

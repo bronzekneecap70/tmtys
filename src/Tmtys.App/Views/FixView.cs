@@ -34,19 +34,7 @@ public sealed class FixView : StackPanel
         foreach (var f in findings)
         {
             if (f.Level == FindingLevel.Ok && !_showAll) continue;
-            var (tag, pop, tip) = f.Level switch
-            {
-                FindingLevel.Problem => ("PROBLEM", "PopRedBrush", "I found a cause of your problem."),
-                FindingLevel.CheckYourself => ("CHECK YOURSELF", "PopYellowBrush", "I cannot see this from Windows. Please look yourself."),
-                _ => ("OK", "PopGreenBrush", "This is fine."),
-            };
-            var card = Ui.Card(Ui.Row(Ui.Tag(tag, pop, tip), Ui.Text(f.Title, 15, bold: true)), Ui.Text(f.Text, 13, muted: true));
-            if (f.Fix is { } fix)
-            {
-                var label = fix is Fix.OpenPage p ? p.Label : fix.Button;
-                ((StackPanel)card.Child).Children.Add(Ui.Row(Ui.Button(label, (_, _) => Shell.ApplyFix(fix), main: fix is not Fix.OpenPage,
-                    tooltip: fix is Fix.OpenPage ? "Opens a Windows page. I change nothing there." : "One click. You can undo it.")));
-            }
+            var card = FindingCard.Build(f);
             Children.Add(card);
         }
         var buttons = Ui.Row(Ui.Button("Check again", (_, _) => Shell.RaiseChanged(), tooltip: "Run the checks again."));
@@ -54,5 +42,27 @@ public sealed class FixView : StackPanel
             buttons.Children.Add(Ui.Button(_showAll ? "Hide the OK checks" : $"Show all checks ({hidden} OK)", (_, _) => { _showAll = !_showAll; Build(); },
                 tooltip: "The checks that found nothing wrong. They are hidden to keep the page short."));
         Children.Add(buttons);
+    }
+}
+
+/// <summary>One result line as a card: the level tag, the title, the text and the fix button (Fix My Problem and Quick Check).</summary>
+public static class FindingCard
+{
+    public static Border Build(Finding f)
+    {
+        var (tag, pop, tip) = f.Level switch
+        {
+            FindingLevel.Problem => ("PROBLEM", "PopRedBrush", "I found a cause of your problem."),
+            FindingLevel.CheckYourself => ("CHECK YOURSELF", "PopYellowBrush", "I cannot see this from Windows. Please look yourself."),
+            _ => ("OK", "PopGreenBrush", "This is fine."),
+        };
+        var card = Ui.Card(Ui.Row(Ui.Tag(tag, pop, tip), Ui.Text(f.Title, 15, bold: true)), Ui.Text(f.Text, 13, muted: true));
+        if (f.Fix is { } fix)
+        {
+            var label = fix is Fix.OpenPage p ? p.Label : fix.Button;
+            ((StackPanel)card.Child).Children.Add(Ui.Row(Ui.Button(label, (_, _) => Shell.ApplyFix(fix), main: fix is not Fix.OpenPage,
+                tooltip: fix is Fix.OpenPage ? "Opens a Windows page. I change nothing there." : "One click. You can undo it with the blue Undo button.")));
+        }
+        return card;
     }
 }

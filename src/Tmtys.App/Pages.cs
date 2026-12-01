@@ -10,6 +10,8 @@ public static class Pages
 {
     public static readonly IReadOnlyList<Page> All = new[]
     {
+        new Page("Quick Check", "PopGreenBrush", "One click before a game or a call: are your mic and sound ready?",
+            "Listens to your mic for 3 seconds (only the level, nothing is saved) and checks mute, volume, the mic privacy setting and the devices for chat apps. Fixes happen only after you click, with Undo."),
         new Page("My Devices", "PopRedBrush", "Your mics and speakers. Pick the one Windows uses.",
             "Windows uses one default mic and one default speaker or headset. \"Use this one\" changes the default. You can undo it."),
         new Page("Mic Test", "PopYellowBrush", "Talk, see the level, and hear yourself back.",

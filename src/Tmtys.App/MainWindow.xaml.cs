@@ -180,6 +180,7 @@ public partial class MainWindow : Window
         if (!_pageCache.TryGetValue(page.Name, out var content))
             _pageCache[page.Name] = content = SafeBuild(() => page.Name switch
             {
+                "Quick Check" => Ui.Tabs(("Before You Play", () => new QuickCheckView())),
                 "My Devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and Headsets", () => new DevicesView(Flow.Output))),
                 "Mic Test" => Ui.Tabs(("Level and Recording", () => new MicTestView(helper: false)), ("Mic Level Helper", () => new MicTestView(helper: true))),
                 "Headphone Test" => Ui.Tabs(("6 Places", () => new HeadphoneTestView())),

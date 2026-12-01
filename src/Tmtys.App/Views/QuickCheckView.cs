@@ -1,0 +1,126 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
+using Tmtys.App.Services;
+using Tmtys.Core;
+using Tmtys.Core.Audio;
+
+namespace Tmtys.App.Views;
+
+/// <summary>
+/// Quick Check: one button before a game or a call. It listens to the mic for 3 seconds (level only, in memory,
+/// never saved), runs the Windows checks for mic and sound, and says "ready" or lists the problems with Fix buttons.
+/// The mic is opened only after the click.
+/// </summary>
+public sealed class QuickCheckView : StackPanel
+{
+    private const double ListenSeconds = 3;
+    private readonly LevelBar _bar = new();
+    private readonly DispatcherTimer _ui = new() { Interval = TimeSpan.FromMilliseconds(60) };
+    private readonly Random _random = new();
+    private IReadOnlyList<Finding>? _last;
+    private Finding? _voiceOk;
+    private float _peak;
+    private bool _busy;
+
+    public QuickCheckView()
+    {
+        _ui.Tick += (_, _) => { _bar.Set(_peak); _peak *= 0.6f; };
+        Loaded += (_, _) => { Shell.AudioChanged += OnAudioChanged; Show(); };
+        Unloaded += (_, _) => { Shell.AudioChanged -= OnAudioChanged; _ui.Stop(); };
+    }
+
+    /// <summary>After a fix (or a device change) the list runs again, without listening again.</summary>
+    private void OnAudioChanged()
+    {
+        if (_busy || _last == null) return;
+        // The old mic level may not be true after a volume fix: keep only a good result, and listen again on "Check again".
+        var list = Diagnose.Quick(Shell.Read(), null).ToList();
+        if (_voiceOk != null) list.Add(_voiceOk);
+        Show(list);
+    }
+
+    private void Show(IReadOnlyList<Finding>? findings = null)
+    {
+        if (_bar.Parent is Panel old) old.Children.Remove(_bar);
+        Children.Clear();
+        if (Shell.Audio is null) { Children.Add(Shell.NoAudioCard()); return; }
+        _last = findings;
+
+        var start = Ui.Button(findings == null ? "Start Quick Check" : "Check again", async (_, _) => await RunAsync(), main: true,
+            tooltip: "Listens to your mic for 3 seconds (only the level, nothing is saved), then checks your sound settings.");
+        if (findings == null)
+        {
+            Children.Add(Ui.Card(Ui.Heading("Ready for a game or a call?"),
+                Ui.Short("Click Start and say something for 3 seconds.", "I check your mic, your speaker or headset, the volumes, the mic privacy setting and the chat devices. I only look at the mic level: nothing is recorded or saved."),
+                Ui.Row(start)));
+            return;
+        }
+
+        var problems = findings.Count(f => f.Level == FindingLevel.Problem);
+        var ready = Diagnose.IsReady(findings);
+        var tag = ready ? Ui.Tag("READY", "PopGreenBrush", "No problem found in Windows. Your mic hears you and your sound is on.")
+                        : Ui.Tag("NOT READY", "PopRedBrush", "Something stops your mic or your sound. Fix the lines below from the top.");
+        var line = ready ? "All good. Have fun." : problems == 1 ? "I found 1 problem. Click its button to fix it." : $"I found {problems} problems. Fix them from the top.";
+        Children.Add(Ui.Card(Ui.Row(tag, Ui.Text(line, 15, bold: true)), Ui.Row(start)));
+
+        foreach (var f in findings.Where(f => f.Level == FindingLevel.Problem)) Children.Add(FindingCard.Build(f));
+        var ok = findings.Where(f => f.Level == FindingLevel.Ok).ToList();
+        if (ok.Count > 0)
+            Children.Add(Ui.Card(Ui.Text($"OK ({ok.Count})", 14, bold: true),
+                Ui.Text(string.Join("\n", ok.Select(f => "✓ " + f.Title)), 13, muted: true)));
+    }
+
+    private async Task RunAsync()
+    {
+        if (_busy) return;
+        _busy = true;
+        try
+        {
+            if (_bar.Parent is Panel old) old.Children.Remove(_bar);
+            Children.Clear();
+            var status = Ui.Text("Say something now... (3 seconds)", 15, bold: true, margin: new Thickness(0, 0, 0, 8));
+            Children.Add(Ui.Card(Ui.Heading("Listening"), status, _bar));
+
+            var voice = await ListenAsync(status);
+            var findings = Diagnose.Quick(Shell.Read(fresh: true), voice);
+            _voiceOk = findings.FirstOrDefault(f => f.Level == FindingLevel.Ok && f.Title == "Your mic hears you");
+            var ready = Diagnose.IsReady(findings);
+            Log.Info($"Quick Check: {(ready ? "ready" : "not ready")}, {findings.Count(f => f.Level == FindingLevel.Problem)} problems, mic level {(voice == null ? "not checked" : "checked")}");
+            _busy = false;
+            Show(findings);
+            var lines = ready ? EarlQuotes.QuickReady : EarlQuotes.QuickNotReady;
+            Shell.Say?.Invoke(lines[_random.Next(lines.Count)]);
+        }
+        finally { _busy = false; }
+    }
+
+    /// <summary>3 seconds of the default mic, level only. Null when there is no mic or Windows does not let us listen.</summary>
+    private async Task<LevelStats?> ListenAsync(TextBlock status)
+    {
+        var device = Shell.Audio?.DefaultDevice(Flow.Input);
+        if (device == null) return null;
+        try
+        {
+            using var mic = new MicListener(device);
+            mic.Level += p => { if (p > _peak) _peak = p; };
+            mic.Start();
+            _ui.Start();
+            var samples = mic.KeepAsync(ListenSeconds);
+            var done = await Task.WhenAny(samples, Task.Delay(TimeSpan.FromSeconds(ListenSeconds + 3)));
+            return done == samples && samples.IsCompletedSuccessfully ? LevelStats.From(samples.Result) : null;
+        }
+        catch (Exception ex) when (AudioErrors.Is(ex))
+        {
+            Log.Warn("Quick Check could not listen: " + ex.Message);
+            status.Text = "I could not listen to your mic. I check the rest.";
+            return null;
+        }
+        finally
+        {
+            _ui.Stop();
+            _bar.Set(0);
+            device.Dispose();
+        }
+    }
+}
