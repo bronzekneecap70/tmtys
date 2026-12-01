@@ -137,8 +137,8 @@ static class Tests
     public static void TabNamesAreWrittenLikeTitles()
     {
         // Sidebar tabs, sub-tabs (MainWindow.ShowPage) and the problem tabs.
-        var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "Who Is Listening", "6 Places", "Sound Check", "Now Playing",
-            "Look", "Mute Key", "New Device Notifications", "Earl", "Logs and Reports", "About" };
+        var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "Who Is Listening", "6 Places", "Sound Check",
+            "Look", "Mute Key and Tray", "New Device Notifications", "Earl", "Logs and Reports", "About" };
         foreach (var t in Tabs.Concat(subTabs).Concat(Diagnose.Names.Values))
             Check(Titles.IsTitleCase(t), $"\"{t}\" is written like a title");
         Check(!Titles.IsTitleCase("Fix my problem") && Titles.IsTitleCase("Speakers and Headsets"), "the check itself works");

@@ -46,6 +46,9 @@ public static class Shell
 
     public static void Stop() => Audio?.Dispose();
 
+    /// <summary>The Undo list changed outside a fix (a slider drag): update the Undo bar.</summary>
+    public static void NotifyUndo() => UndoChanged?.Invoke();
+
     public static void RaiseChanged() { _snapshot = null; AudioChanged?.Invoke(); }
 
     private static AudioSnapshot? _snapshot;

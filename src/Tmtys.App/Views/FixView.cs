@@ -38,6 +38,10 @@ public sealed class FixView : StackPanel
             Children.Add(card);
         }
         var buttons = Ui.Row(Ui.Button("Check again", (_, _) => Shell.RaiseChanged(), tooltip: "Run the checks again."));
+        var oneClick = findings.Where(f => f.Level == FindingLevel.Problem && f.Fix is { } x && x is not Fix.OpenPage).Select(f => f.Fix!).Distinct().ToList();
+        if (oneClick.Count > 1)
+            buttons.Children.Insert(0, Ui.Button($"Fix all ({oneClick.Count})", (_, _) => Shell.ApplyAll(oneClick), main: true,
+                tooltip: "Does every fix above in one click. Windows pages are not opened. The blue Undo puts the changes back, one at a time."));
         if (hidden > 0)
             buttons.Children.Add(Ui.Button(_showAll ? "Hide the OK checks" : $"Show all checks ({hidden} OK)", (_, _) => { _showAll = !_showAll; Build(); },
                 tooltip: "The checks that found nothing wrong. They are hidden to keep the page short."));

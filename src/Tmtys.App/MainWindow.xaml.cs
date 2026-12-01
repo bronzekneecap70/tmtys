@@ -238,8 +238,8 @@ public partial class MainWindow : Window
                 "Mic Test" => Ui.Tabs(("Level and Recording", () => new MicTestView(helper: false)), ("Mic Level Helper", () => new MicTestView(helper: true)), ("Who Is Listening", () => new WhoIsListeningView())),
                 "Headphone Test" => Ui.Tabs(("6 Places", () => new HeadphoneTestView()), ("Sound Check", () => new SoundCheckView())),
                 "Fix My Problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
-                "App Volumes" => Ui.Tabs(("Now Playing", () => new AppVolumesView())),
-                _ => Ui.Tabs(("Look", BuildLook), ("Mute Key", BuildMuteKey), ("New Device Notifications", BuildNewDevices), ("Earl", BuildEarl), ("Logs and Reports", BuildHelp), ("About", BuildAbout)),
+                "App Volumes" => new AppVolumesView(),
+                _ => Ui.Tabs(("Look", BuildLook), ("Mute Key and Tray", BuildMuteKey), ("New Device Notifications", BuildNewDevices), ("Earl", BuildEarl), ("Logs and Reports", BuildHelp), ("About", BuildAbout)),
             });
         PageBody.Content = content;
         if (sayHello && Corner.IsVisible) Corner.Say(EarlQuotes.ForTab(page.Name));
@@ -333,18 +333,20 @@ public partial class MainWindow : Window
             Log.Info("Holiday costumes: " + App.Settings.HolidayCostumes);
             HolidayCostume.Refresh();
         };
-        return Ui.Card(Ui.Heading("Earl"),
+        return Ui.Card(
             Ui.Short("Earl E. Adopter. A totally normal human.", "He stands in his own column and steps out when the window is narrow. Click him for a new saying."),
             showEarl, costumes);
     }
 
+    private static string KeyText => MuteKey.Current?.Text ?? (string.IsNullOrEmpty(App.Settings.MuteHotkey) ? "Off" : App.Settings.MuteHotkey);
+
     private UIElement BuildMuteKey()
     {
         var box = new TextBox { IsReadOnly = true, IsReadOnlyCaretVisible = false, MinWidth = 180, FontSize = 15, Margin = new Thickness(0, 8, 8, 0),
-            Text = MuteKey.Current?.Text ?? "Off", ToolTip = "Click here, then press the new keys together. Esc stops." };
+            Text = KeyText, ToolTip = "Click here, then press the new keys together. Esc stops." };
         var status = Ui.Text(_muteKeyBusy ? "Another program already uses this key. Pick a different key." : "", 13, muted: true);
         box.GotKeyboardFocus += (_, _) => { box.Text = "Press the keys..."; status.Text = ""; };
-        box.LostKeyboardFocus += (_, _) => box.Text = MuteKey.Current?.Text ?? "Off";
+        box.LostKeyboardFocus += (_, _) => box.Text = KeyText;
         box.PreviewKeyDown += (_, e) =>
         {
             e.Handled = true;
@@ -562,6 +564,11 @@ public partial class MainWindow : Window
             if (!MessageDialog.Ask(this, $"Update to {release.Version}?",
                     $"You have {VersionString}. Version {release.Version} is out." + (news.Count > 0 ? "\n\nWhat is new:\n" + string.Join("\n", news.Select(n => "• " + n)) : "") +
                     "\n\nI download it, check it, and start the new version. This version then closes. Your settings stay.", "Update now", "Not now"))
+                return;
+            // Not reversible with Undo: say so before it runs (family rule).
+            if (!MessageDialog.Ask(this, "This cannot be undone",
+                    "The Undo button cannot put the old version back. To go back, you would download the old version from the download page yourself.",
+                    "Update now", "Cancel"))
                 return;
             status.Text = "Downloading... 0%";
             await Updater.InstallAsync(release, new Progress<double>(p => status.Text = $"Downloading... {p:P0}"));

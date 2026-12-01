@@ -42,7 +42,7 @@ public sealed class SetupsView : StackPanel
         string Line(string kind, string? name, float? volume) => name == null ? $"{kind}: not saved" : $"{kind}: {name}" + (volume is { } v ? $" ({Fix.Percent(v)})" : "");
         var details = setup.IsSaved
             ? Ui.Text(Line("Mic", setup.MicName, setup.MicVolume) + "\n" + Line("Sound", setup.SpeakerName, setup.SpeakerVolume), 13, muted: true, margin: new Thickness(0, 4, 0, 0))
-            : Ui.Text("Not saved yet. Set up your sound, then click \"Save what I use now\".", 13, muted: true, margin: new Thickness(0, 4, 0, 0));
+            : Ui.Text("Not saved yet.", 13, muted: true, margin: new Thickness(0, 4, 0, 0));
 
         var use = Ui.Button("Use", (_, _) => Use(setup), main: true,
             tooltip: missing ?? "Windows uses this mic and this speaker or headset (for all sound and for chat) at the saved volumes. The blue Undo puts your old sound back.");

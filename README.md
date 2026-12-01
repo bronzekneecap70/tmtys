@@ -46,7 +46,7 @@ He is definitely not an alien. That third eye is a fashion choice. The UFO under
 
 ### Always there
 
-- **Mute key.** **Ctrl+Alt+M** mutes and unmutes your mic in every app and game. A soft beep and a small **MIC MUTED** / **MIC ON** sign show the new state. The sign never takes the focus from your game. Change the key in **Settings > Mute Key**.
+- **Mute key.** **Ctrl+Alt+M** mutes and unmutes your mic in every app and game. A soft beep and a small **MIC MUTED** / **MIC ON** sign show the new state. The sign never takes the focus from your game. Change the key in **Settings > Mute Key and Tray**.
 - **Tray icon.** The X button hides the window in the tray, so the mute key keeps working. Right-click the icon to mute, pick a mic, a speaker or a setup, or quit. A red dot shows a muted mic. The **power button** next to the gear closes the program fully.
 - **New device card.** Plug in a new headset, and a small card asks **Use it** or **Not now**. Unplug the device in use, and a short note says what Windows uses now. Change this in **Settings > New Device Notifications**.
 - **Undo.** Every change has the blue **Undo** button at the bottom of the window.
@@ -95,7 +95,7 @@ The log is on your PC only: `%LOCALAPPDATA%\TakeMeToYourSpeaker\logs`, kept for 
 
 **Updates:** go to **Settings > About** and click **Check for updates**. The program never checks by itself.
 
-**Start with Windows** is off. To turn it on, go to **Settings > Mute Key**. It puts a shortcut in your own Startup folder (no admin), and the program starts in the tray.
+**Start with Windows** is off. To turn it on, go to **Settings > Mute Key and Tray**. It puts a shortcut in your own Startup folder (no admin), and the program starts in the tray.
 
 ### First start: Chrome and Windows warnings
 

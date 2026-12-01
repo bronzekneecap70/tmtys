@@ -24,9 +24,6 @@ public sealed class DevicesView : StackPanel
             .OrderByDescending(d => d.IsDefault && d.IsReady).ThenBy(d => d.State).ThenBy(d => d.Name).ToList();
         var kind = _flow == Flow.Input ? "mic" : "speaker or headset";
 
-        Children.Add(Ui.Text(_flow == Flow.Input
-            ? "These are the mics Windows knows. The one with \"IN USE\" is the mic that apps get."
-            : "These are the speakers and headsets Windows knows. The one with \"IN USE\" plays your sound.", 13, muted: true, margin: new Thickness(0, 0, 0, 12)));
 
         if (devices.Count == 0)
         {

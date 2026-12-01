@@ -110,6 +110,10 @@ public partial class ReportDialog : Window
                 return;
             Services.Network.Set(true);
         }
+        // A sent report cannot be taken back: say so before it goes (family rule for actions without Undo).
+        if (!MessageDialog.Ask(this, "Send this report?",
+                "After you send it, it cannot be taken back or changed. Only the text you see is sent.", "Send", "Cancel"))
+            return;
         var version = MainWindow.VersionString;
         var (path, body) = _kind == ReportKind.Bug
             ? Tmtys.Core.Reports.Bug(Box1.Text, BodyText(), version)

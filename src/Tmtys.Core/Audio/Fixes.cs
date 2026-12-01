@@ -33,6 +33,9 @@ public sealed class FixRunner
 
     public FixRunner(IAudioSystem audio) => _audio = audio;
 
+    /// <summary>Saves a change the user made directly (for example an app volume slider), so Undo can put it back.</summary>
+    public void Remember(UndoEntry entry) => _undo.Push(entry);
+
     public UndoEntry? LastChange => _undo.Count > 0 ? _undo.Peek() : null;
     public int UndoCount => _undo.Count;
 
