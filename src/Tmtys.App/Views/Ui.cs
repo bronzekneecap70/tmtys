@@ -37,17 +37,17 @@ public static class Ui
         return b;
     }
 
-    /// <summary>The ⓘ hover mark: the details show on hover, so the page itself stays short.</summary>
+    /// <summary>The ⓘ hover mark: the details show on hover, so the page itself stays short.
+    /// The tooltip is plain text: the themed ToolTip style wraps it (a control as tooltip would show its type name).</summary>
     public static Border InfoMark(string more)
     {
-        var tip = new TextBlock { Text = more, MaxWidth = 360, TextWrapping = TextWrapping.Wrap };
         var i = new TextBlock { Text = "i", FontSize = 12, FontWeight = FontWeights.Bold, FontStyle = FontStyles.Italic,
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         i.SetResourceReference(TextBlock.ForegroundProperty, "BrownBrush");
         var mark = new Border
         {
             Width = 20, Height = 20, CornerRadius = new CornerRadius(10), Margin = new Thickness(8, 0, 0, 0), BorderThickness = new Thickness(1),
-            VerticalAlignment = VerticalAlignment.Top, Cursor = System.Windows.Input.Cursors.Help, ToolTip = tip, Child = i, Focusable = false,
+            VerticalAlignment = VerticalAlignment.Top, Cursor = System.Windows.Input.Cursors.Help, ToolTip = more, Child = i, Focusable = false,
         };
         mark.SetResourceReference(Border.BackgroundProperty, "InputBrush");
         mark.SetResourceReference(Border.BorderBrushProperty, "LineBrush");

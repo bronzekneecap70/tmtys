@@ -11,6 +11,7 @@ namespace Tmtys.App;
 public partial class App : Application
 {
     public static AppSettings Settings { get; private set; } = new();
+    private static EventWaitHandle? _openSignal;
 
     /// <summary>True when the colors are dark now.</summary>
     public static bool IsDark { get; private set; }
@@ -25,6 +26,21 @@ public partial class App : Application
     {
         Settings = AppSettings.Load(AppSettings.DefaultPath);
         if (e.Args.Length == 2 && e.Args[0] == "--screenshots") Tmtys.App.MainWindow.ScreenshotFolder = System.IO.Path.GetFullPath(e.Args[1]);
+        // One copy at a time: the window can hide in the tray, so a second start only opens the first window.
+        if (Tmtys.App.MainWindow.ScreenshotFolder == null)
+        {
+            _openSignal = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\TakeMeToYourSpeaker.Open", out var first);
+            if (!first)
+            {
+                _openSignal.Set();
+                Services.Log.Info("Second start: the open program shows its window");
+                StartupUri = null;
+                Shutdown();
+                return;
+            }
+            new Thread(() => { while (_openSignal.WaitOne()) Dispatcher.BeginInvoke(() => (MainWindow as Tmtys.App.MainWindow)?.ShowFromTray()); })
+                { IsBackground = true, Name = "Open signal" }.Start();
+        }
         Services.Log.Info($"Start: Take Me To Your Speaker {Tmtys.App.MainWindow.VersionString}, Windows {Environment.OSVersion.Version}, theme {Settings.EffectiveTheme}");
         // Every window and dialog gets the title bar in the theme colors when it opens.
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => ApplyTitleBar((Window)s)));

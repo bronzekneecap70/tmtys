@@ -45,6 +45,14 @@ public sealed class AppSettings
     /// <summary>Holiday costumes for Earl (PC clock only). The user can turn them off.</summary>
     public bool HolidayCostumes { get; set; } = true;
 
+    /// <summary>Mute key for the whole PC (toggle the mic). Empty = off.</summary>
+    public string MuteHotkey { get; set; } = Hotkey.Default;
+    public bool MuteSound { get; set; } = true;
+    public bool MuteSign { get; set; } = true;
+
+    /// <summary>Closing the window keeps the program in the tray, so the mute key keeps working.</summary>
+    public bool StayInTray { get; set; } = true;
+    public bool TrayNoteShown { get; set; }
     /// <summary>Quick Check problems the user ignores (by title). They do not stop "ready". Saved on this PC only.</summary>
     public List<string> IgnoredChecks { get; set; } = new();
 

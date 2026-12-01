@@ -138,7 +138,7 @@ static class Tests
     {
         // Sidebar tabs, sub-tabs (MainWindow.ShowPage) and the problem tabs.
         var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Now Playing",
-            "Look", "Earl", "Logs and Reports", "About" };
+            "Look", "Mute Key", "Earl", "Logs and Reports", "About" };
         foreach (var t in Tabs.Concat(subTabs).Concat(Diagnose.Names.Values))
             Check(Titles.IsTitleCase(t), $"\"{t}\" is written like a title");
         Check(!Titles.IsTitleCase("Fix my problem") && Titles.IsTitleCase("Speakers and Headsets"), "the check itself works");
@@ -206,6 +206,18 @@ static class Tests
         var problems = muted.Where(x => x.Level == FindingLevel.Problem).Select(x => x.Title).ToList();
         Check(!Diagnose.IsReady(muted, problems.Take(1).ToList()), "one problem ignored, one left: not ready");
         Check(Diagnose.IsReady(muted, problems), "all problems ignored: ready");
+    }
+
+    public static void MuteKeyIsReadSafely()
+    {
+        Check(Hotkey.Parse("Ctrl+Alt+M") is { Modifiers: Hotkey.Ctrl | Hotkey.Alt, Key: 0x4D, Text: "Ctrl+Alt+M" }, "Ctrl+Alt+M");
+        Check(Hotkey.Parse(" alt + ctrl + m ")?.Text == "Ctrl+Alt+M", "any order, any case");
+        Check(Hotkey.Parse("F13") is { Modifiers: 0, Key: 0x7C } && Hotkey.Parse("Pause") is { Key: 0x13 }, "F13 and Pause alone are OK");
+        Check(Hotkey.Parse("M") == null && Hotkey.Parse("Shift+M") == null, "a typing key alone is refused");
+        Check(Hotkey.Parse("Ctrl+M+K") == null && Hotkey.Parse("Ctrl+Alt") == null && Hotkey.Parse("") == null, "bad shortcuts are refused");
+        Check(new AppSettings().MuteHotkey == Hotkey.Default && new AppSettings().StayInTray, "defaults: Ctrl+Alt+M, stay in tray");
+        var blip = Signal.Blip(48000, 440);
+        Check(blip.Max(Math.Abs) <= 0.121f && Math.Abs(blip[0]) < 0.001 && Math.Abs(blip[^1]) < 0.01, "mute sound is soft, no clicks");
     }
 
     public static void MutedMicIsFoundAndFixable()

@@ -26,5 +26,5 @@ public static class Pages
     };
 
     public static readonly Page Settings = new("Settings", "PopYellowBrush", "Look, Earl, logs, reports and About.",
-        "Your choices are saved on this PC only.");
+        "Your choices are saved on this PC only.", ShowLine: false);
 }

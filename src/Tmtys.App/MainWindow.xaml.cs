@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Tmtys.Core;
 using Tmtys.Core.Audio;
 using Tmtys.App.Services;
@@ -33,7 +34,8 @@ public partial class MainWindow : Window
         Shell.Owner = this;
         Shell.Say = text => { if (Corner.IsVisible) Corner.Say(text); };
         Shell.UndoChanged += UpdateUndo;
-        Closed += (_, _) => { Shell.Stop(); Log.Info("Close"); };
+        Closing += OnClosing;
+        Closed += (_, _) => { MuteKey.Stop(); _tray?.Dispose(); Shell.Stop(); Log.Info("Close"); };
         Shell.Start();
         UpdateUndo();
         BuildNav();
@@ -42,6 +44,48 @@ public partial class MainWindow : Window
         HolidayCostume.Start(() => App.Settings.HolidayCostumes);
         UpdateHolidaySky();
         if (ScreenshotFolder is { } folder) Loaded += async (_, _) => await TakeScreenshotsAsync(folder);
+        else
+        {
+            // The mute key and the tray icon work for the whole PC, also while the window is hidden.
+            SourceInitialized += (_, _) =>
+            {
+                if (!MuteKey.Start(this)) _muteKeyBusy = true;
+                _tray = new Tray(this, Quit);
+            };
+        }
+    }
+
+    private Tray? _tray;
+    private bool _quitting;
+    private bool _muteKeyBusy;
+
+    /// <summary>A second start of the program (or a click on the tray icon) shows the window again.</summary>
+    public void ShowFromTray()
+    {
+        if (_tray != null) _tray.Open();
+        else { Show(); Activate(); }
+    }
+
+    /// <summary>The X button hides the window to the tray (setting "Stay in the tray"), so the mute key keeps working.</summary>
+    private void OnClosing(object? sender, System.ComponentModel.CancelEventArgs e)
+    {
+        if (_quitting || _tray == null || !App.Settings.StayInTray) return;
+        e.Cancel = true;
+        Hide();
+        Log.Info("Window hidden in the tray");
+        if (!App.Settings.TrayNoteShown)
+        {
+            App.Settings.TrayNoteShown = true;
+            App.SaveSettings();
+            var key = MuteKey.Current?.Text;
+            _tray.Note("I am still here", (key != null ? $"{key} still mutes your mic. " : "") + "Right-click my icon for the menu. Quit is there, too.");
+        }
+    }
+
+    private void Quit()
+    {
+        _quitting = true;
+        Close();
     }
 
     public static string VersionString
@@ -187,7 +231,7 @@ public partial class MainWindow : Window
                 "Headphone Test" => Ui.Tabs(("6 Places", () => new HeadphoneTestView())),
                 "Fix My Problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
                 "App Volumes" => Ui.Tabs(("Now Playing", () => new AppVolumesView())),
-                _ => Ui.Tabs(("Look", BuildLook), ("Earl", BuildEarl), ("Logs and Reports", BuildHelp), ("About", BuildAbout)),
+                _ => Ui.Tabs(("Look", BuildLook), ("Mute Key", BuildMuteKey), ("Earl", BuildEarl), ("Logs and Reports", BuildHelp), ("About", BuildAbout)),
             });
         PageBody.Content = content;
         if (sayHello && Corner.IsVisible) Corner.Say(EarlQuotes.ForTab(page.Name));
@@ -285,6 +329,96 @@ public partial class MainWindow : Window
             Ui.Short("Earl E. Adopter. A totally normal human.", "He stands in his own column and steps out when the window is narrow. Click him for a new saying."),
             showEarl, costumes);
     }
+
+    private UIElement BuildMuteKey()
+    {
+        var box = new TextBox { IsReadOnly = true, IsReadOnlyCaretVisible = false, MinWidth = 180, FontSize = 15, Margin = new Thickness(0, 8, 8, 0),
+            Text = MuteKey.Current?.Text ?? "Off", ToolTip = "Click here, then press the new keys together. Esc stops." };
+        var status = Ui.Text(_muteKeyBusy ? "Another program already uses this key. Pick a different key." : "", 13, muted: true);
+        box.GotKeyboardFocus += (_, _) => { box.Text = "Press the keys..."; status.Text = ""; };
+        box.LostKeyboardFocus += (_, _) => box.Text = MuteKey.Current?.Text ?? "Off";
+        box.PreviewKeyDown += (_, e) =>
+        {
+            e.Handled = true;
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (key == Key.Escape) { Keyboard.ClearFocus(); FocusManager.SetFocusedElement(this, this); return; }
+            if (key is Key.LeftCtrl or Key.RightCtrl or Key.LeftAlt or Key.RightAlt or Key.LeftShift or Key.RightShift or Key.LWin or Key.RWin) return;
+            var name = KeyName(key);
+            var mods = Keyboard.Modifiers;
+            if ((Keyboard.IsKeyDown(Key.LWin) || Keyboard.IsKeyDown(Key.RWin))) mods |= ModifierKeys.Windows;
+            var text = string.Join("+", new[]
+            {
+                mods.HasFlag(ModifierKeys.Control) ? "Ctrl" : null, mods.HasFlag(ModifierKeys.Alt) ? "Alt" : null,
+                mods.HasFlag(ModifierKeys.Shift) ? "Shift" : null, mods.HasFlag(ModifierKeys.Windows) ? "Win" : null, name,
+            }.Where(p => p != null));
+            if (name == null || Hotkey.Parse(text) is not { } hotkey)
+            {
+                status.Text = "Use Ctrl, Alt or Win with a letter or a number (like Ctrl+Alt+M), or a key like F9 or Pause.";
+                return;
+            }
+            var old = App.Settings.MuteHotkey;
+            if (!MuteKey.Apply(hotkey.Text))
+            {
+                MuteKey.Apply(old);
+                status.Text = $"Another program already uses {hotkey.Text}. Pick a different key.";
+                return;
+            }
+            _muteKeyBusy = false;
+            App.Settings.MuteHotkey = hotkey.Text;
+            App.SaveSettings();
+            box.Text = hotkey.Text;
+            status.Text = $"Saved. {hotkey.Text} mutes and unmutes your mic now.";
+            Keyboard.ClearFocus();
+        };
+        var off = Ui.Button("Turn off", (_, _) =>
+        {
+            MuteKey.Apply(null);
+            App.Settings.MuteHotkey = "";
+            App.SaveSettings();
+            box.Text = "Off";
+            status.Text = "The mute key is off. The tray menu can still mute the mic.";
+        }, tooltip: "No key mutes the mic. You can set a key again here.");
+        var reset = Ui.Button("Use Ctrl+Alt+M", (_, _) =>
+        {
+            if (MuteKey.Apply(Hotkey.Default)) { App.Settings.MuteHotkey = Hotkey.Default; App.SaveSettings(); box.Text = Hotkey.Default; status.Text = "Saved."; }
+            else { MuteKey.Apply(App.Settings.MuteHotkey); status.Text = "Another program already uses Ctrl+Alt+M."; }
+        }, tooltip: "Go back to the normal key.");
+
+        CheckBox Switch(string text, bool value, string tip, Action<bool> set, double top = 8)
+        {
+            var c = new CheckBox { Style = (Style)FindResource("Switch"), Content = text, IsChecked = value, Margin = new Thickness(0, top, 0, 0), ToolTip = tip };
+            c.Click += (_, _) => { set(c.IsChecked == true); App.SaveSettings(); Log.Info($"{text}: {c.IsChecked == true}"); };
+            return c;
+        }
+
+        var panel = new StackPanel();
+        panel.Children.Add(Ui.Card(Ui.Heading("Mute key"),
+            Ui.Short("One key mutes your mic, in every app and game.", "Press it again to unmute. It mutes the mic that Windows uses (and the chat mic, when that is a different one). It works while my window is hidden in the tray. It is a switch, so it is not in the Undo list."),
+            Ui.Row(box, off, reset), status,
+            Switch("Play a soft sound", App.Settings.MuteSound, "A low beep when the mic goes off, a high beep when it comes back on.", v => App.Settings.MuteSound = v, 12),
+            Switch("Show a small sign", App.Settings.MuteSign, "\"MIC MUTED\" or \"MIC ON\" for 2 seconds in the bottom-right corner. It never takes the focus from your game.", v => App.Settings.MuteSign = v)));
+        panel.Children.Add(Ui.Card(Ui.Heading("Tray icon"),
+            Ui.Short("The X button hides me in the tray.", "Then the mute key keeps working. Click the tray icon to open the window. Right-click it to mute the mic, pick a mic or a speaker, or quit. A red dot shows a muted mic."),
+            Switch("Stay in the tray when I close the window", App.Settings.StayInTray, "Off: the X button closes the program, and the mute key stops.", v => App.Settings.StayInTray = v, 4)));
+        return panel;
+    }
+
+    /// <summary>The key name that <see cref="Hotkey.Parse"/> reads, or null for keys that are not allowed.</summary>
+    private static string? KeyName(Key key) => key switch
+    {
+        >= Key.A and <= Key.Z => key.ToString(),
+        >= Key.D0 and <= Key.D9 => ((char)('0' + (key - Key.D0))).ToString(),
+        >= Key.NumPad0 and <= Key.NumPad9 => null,
+        >= Key.F1 and <= Key.F24 => key.ToString(),
+        Key.Pause => "Pause",
+        Key.Scroll => "ScrollLock",
+        Key.Insert => "Insert",
+        Key.Home => "Home",
+        Key.End => "End",
+        Key.PageUp => "PageUp",
+        Key.PageDown => "PageDown",
+        _ => null,
+    };
 
     private UIElement BuildHelp()
     {

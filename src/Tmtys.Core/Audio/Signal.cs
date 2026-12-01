@@ -15,6 +15,20 @@ public static class Signal
 
     /// <summary>A soft beep: sine tone with a short fade in and out, interleaved float samples.</summary>
     /// <param name="channel">-1 = all channels, else only this channel (0 = left, 1 = right).</param>
+    /// <summary>A short soft blip (mono) with a smooth start and end: the mute and unmute sound.</summary>
+    public static float[] Blip(int sampleRate, double frequency, double seconds = 0.12, float amplitude = 0.12f)
+    {
+        var n = (int)(sampleRate * seconds);
+        var data = new float[n];
+        var fade = Math.Max(1, (int)(sampleRate * 0.015));
+        for (var i = 0; i < n; i++)
+        {
+            var env = Math.Min(1.0, Math.Min(i, n - 1 - i) / (double)fade);
+            data[i] = (float)(amplitude * env * Math.Sin(2 * Math.PI * frequency * i / sampleRate));
+        }
+        return data;
+    }
+
     public static float[] Tone(int sampleRate, int channels, int channel, double seconds = 1.0, double frequency = 523.25, float amplitude = 0.3f)
     {
         var frames = (int)(sampleRate * seconds);

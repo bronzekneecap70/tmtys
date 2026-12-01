@@ -65,7 +65,8 @@ public static class Shell
                 (AudioError != null ? $"\n\nWindows said: {AudioError}" : ""), muted: true));
 
     /// <summary>Does one fix after a click. OpenPage only opens a Windows page.</summary>
-    public static void ApplyFix(Fix fix)
+    /// <param name="quiet">From the tray icon: the window may be hidden, so the small corner sign says what changed instead of a pop-up.</param>
+    public static void ApplyFix(Fix fix, bool quiet = false)
     {
         if (fix is Fix.OpenPage page) { OpenPage(page.Target); return; }
         if (Fixes == null) return;
@@ -77,12 +78,14 @@ public static class Shell
             UndoChanged?.Invoke();
             if (done != null)
             {
+                if (quiet) { MuteSign.Show("DONE", done.Done + " Undo is in the window.", "PopGreenBrush"); return; }
                 Say?.Invoke("Done. That was easy. For a normal human like me.");
                 if (Owner != null) MessageDialog.Show(Owner, "Done", done.Done + "\n\nClick the blue \"Undo\" button at the bottom to put it back.");
             }
         }
         catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
         {
+            if (quiet) { MuteSign.Show("NOT CHANGED", "Windows did not allow it.", "PopYellowBrush"); return; }
             if (Owner != null) MessageDialog.Show(Owner, "Windows did not allow the change",
                 "Nothing was changed. Windows said: " + ex.Message);
         }
