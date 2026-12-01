@@ -5,7 +5,7 @@ using Tmtys.Core.Audio;
 
 namespace Tmtys.App.Views;
 
-/// <summary>App volumes: each app that plays sound now, with its own volume and mute (the Windows volume mixer).</summary>
+/// <summary>App Volumes: each app that plays sound now, with its own volume and mute (the Windows volume mixer).</summary>
 public sealed class AppVolumesView : StackPanel
 {
     public AppVolumesView()

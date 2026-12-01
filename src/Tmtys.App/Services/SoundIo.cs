@@ -15,7 +15,7 @@ public static class AudioErrors
 
 /// <summary>
 /// Listens to a mic. Shows the live level, and can keep a few seconds of sound IN MEMORY ONLY
-/// (never on disk) for the "hear it back" test and the Mic level helper.
+/// (never on disk) for the "hear it back" test and the Mic Level Helper.
 /// </summary>
 public sealed class MicListener : IDisposable
 {

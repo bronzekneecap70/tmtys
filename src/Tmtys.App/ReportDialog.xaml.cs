@@ -24,7 +24,7 @@ public partial class ReportDialog : Window
         {
             TitleText.Text = "Report a bug";
             IntroText.Text = "Tell us what went wrong. Short is fine.";
-            Label1.Text = "Short title (for example: \"Mic test shows no level bar\")";
+            Label1.Text = "Short title (for example: \"Mic Test shows no level bar\")";
             Label2.Text = "What happened, and what did you expect?";
         }
         else

@@ -17,7 +17,7 @@ static class Tests
 {
     static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
 
-    static readonly string[] Tabs = { "My devices", "Mic test", "Headphone test", "Fix my problem", "App volumes", "Settings" };
+    static readonly string[] Tabs = { "My Devices", "Mic Test", "Headphone Test", "Fix My Problem", "App Volumes", "Settings" };
 
     public static void EarlHasAllThreeCatchphrases()
     {
@@ -103,6 +103,16 @@ static class Tests
         Check(Bright(Direction.Back) < Bright(Direction.Front), "behind is darker than in front");
         Check(Bright(Direction.Down) < Bright(Direction.Up), "below is darker than above");
         Check(!Directions.IsEstimate(Direction.Left) && Directions.IsEstimate(Direction.Up), "only up/down/front/back are estimates");
+    }
+
+    public static void TabNamesAreWrittenLikeTitles()
+    {
+        // Sidebar tabs, sub-tabs (MainWindow.ShowPage) and the problem tabs.
+        var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Now Playing",
+            "Look", "Earl", "Logs and Reports", "About" };
+        foreach (var t in Tabs.Concat(subTabs).Concat(Diagnose.Names.Values))
+            Check(Titles.IsTitleCase(t), $"\"{t}\" is written like a title");
+        Check(!Titles.IsTitleCase("Fix my problem") && Titles.IsTitleCase("Speakers and Headsets"), "the check itself works");
     }
 
     public static void TitleBarColorIsBlueGreenRed()

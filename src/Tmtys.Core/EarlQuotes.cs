@@ -39,11 +39,11 @@ public static class EarlQuotes
     /// <summary>What Earl says when the user opens a tab. Unknown tabs get a catchphrase.</summary>
     public static string ForTab(string tab) => tab switch
     {
-        "My devices" => "These are your sound gadgets. I also have gadgets. Normal ones.",
-        "Mic test" => "Say something, fellow human. I will listen with my two normal ears.",
-        "Headphone test" => "Six places. Tell me what you hear.",
-        "Fix my problem" => "Pick your problem. I fix sound. I do not fix spaceships. I mean... I do not fix CARS. Normal cars.",
-        "App volumes" => "Every app has its own volume. Like every human has their own... planet. Plan! Their own plan.",
+        "My Devices" => "These are your sound gadgets. I also have gadgets. Normal ones.",
+        "Mic Test" => "Say something, fellow human. I will listen with my two normal ears.",
+        "Headphone Test" => "Six places. Tell me what you hear.",
+        "Fix My Problem" => "Pick your problem. I fix sound. I do not fix spaceships. I mean... I do not fix CARS. Normal cars.",
+        "App Volumes" => "Every app has its own volume. Like every human has their own... planet. Plan! Their own plan.",
         "Settings" => "Light or dark? I prefer the dark side of the moon. The album.",
         _ => Catchphrases[0],
     };

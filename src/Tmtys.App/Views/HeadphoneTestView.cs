@@ -6,7 +6,7 @@ using Tmtys.Core.Audio;
 namespace Tmtys.App.Views;
 
 /// <summary>
-/// Headphone test: a sound from 6 places (left, right, in front, behind, above, below). The user answers
+/// Headphone Test: a sound from 6 places (left, right, in front, behind, above, below). The user answers
 /// "Yes" or "No" for each place. With Windows spatial sound on, Windows makes the places (real 3D).
 /// Without it, the program makes a stereo estimate: left and right are exact, the other 4 are hard on plain stereo.
 /// </summary>
@@ -34,12 +34,12 @@ public sealed class HeadphoneTestView : StackPanel
         var output = Shell.Read().DefaultOutput;
         if (output == null)
         {
-            Children.Add(Ui.Card(Ui.Heading("No headphones or speakers found"), Ui.Text("Plug them in. Then go to Fix my problem > I hear nothing.", muted: true)));
+            Children.Add(Ui.Card(Ui.Heading("No headphones or speakers found"), Ui.Text("Plug them in. Then go to Fix My Problem > I Hear Nothing.", muted: true)));
             return;
         }
         _deviceId = output.Id;
         _spatial = SpatialSound.IsOn(output.Id, Direction.Up) && SpatialSound.IsOn(output.Id, Direction.Down);
-        Log.Info("Headphone test: " + (_spatial ? "spatial sound" : "stereo estimate"));
+        Log.Info("Headphone Test: " + (_spatial ? "spatial sound" : "stereo estimate"));
 
         var mode = _spatial
             ? Ui.Tag("SPATIAL SOUND", "PopGreenBrush", "Windows spatial sound (for example Windows Sonic for Headphones or Dolby Atmos) is on. Windows makes the 6 places itself, so they are real.")
@@ -49,7 +49,7 @@ public sealed class HeadphoneTestView : StackPanel
         _status.Text = "Put on your headphones. You hear a short sound from 6 places. Tell me if each one sounds right.";
         ShowStartButtons();
 
-        var card = Ui.Card(Ui.Heading("6 places"), header, _status, _buttons);
+        var card = Ui.Card(Ui.Heading("6 Places"), header, _status, _buttons);
         Children.Add(card);
 
         var single = new WrapPanel();
@@ -122,13 +122,13 @@ public sealed class HeadphoneTestView : StackPanel
         _step++;
         if (_step < Order.Length) { await StepAsync(); return; }
 
-        Log.Info($"Headphone test done: {Order.Length - _missed.Count} of {Order.Length}, {(_spatial ? "spatial" : "estimate")}");
+        Log.Info($"Headphone Test done: {Order.Length - _missed.Count} of {Order.Length}, {(_spatial ? "spatial" : "estimate")}");
         var sides = _missed.Where(d => !Directions.IsEstimate(d)).ToList();
         var places = _missed.Where(Directions.IsEstimate).Select(d => Directions.Names[d]).ToList();
         _status.Text = (sides.Count, places.Count) switch
         {
             (0, 0) => "All 6 places sound right. Your headphones work well.",
-            (2, _) => "Left and right both sounded wrong. Check that the headphones are on the right way (L on the left ear). If you heard nothing, go to Fix my problem > I hear nothing.",
+            (2, _) => "Left and right both sounded wrong. Check that the headphones are on the right way (L on the left ear). If you heard nothing, go to Fix My Problem > I Hear Nothing.",
             (1, _) => $"The {Directions.Names[sides[0]]} side did not sound right. Push the plug in firmly, check the balance in your headset app, and try other headphones. One side can be broken.",
             _ when _spatial => $"Left and right work. These places did not sound right: {string.Join(", ", places)}. Spatial sound fits some ears better than others. You can try another spatial sound type in the Windows sound settings.",
             _ => $"Left and right work. These places did not sound right: {string.Join(", ", places)}. That is normal on plain stereo. For real 3D, turn on Windows Sonic for Headphones (button below).",

@@ -4,7 +4,7 @@ using Tmtys.Core.Audio;
 
 namespace Tmtys.App.Views;
 
-/// <summary>Fix my problem: I check the usual causes of one problem and shows plain answers with fix buttons.</summary>
+/// <summary>Fix My Problem: checks the usual causes of one problem and shows plain answers with fix buttons.</summary>
 public sealed class FixView : StackPanel
 {
     private readonly Problem _problem;

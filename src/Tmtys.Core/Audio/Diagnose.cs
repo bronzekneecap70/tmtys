@@ -9,7 +9,7 @@ public enum FindingLevel { Ok, Problem, CheckYourself }
 public sealed record Finding(FindingLevel Level, string Title, string Text, Fix? Fix = null);
 
 /// <summary>
-/// The "Fix my problem" checks. Pure logic on one <see cref="AudioSnapshot"/>, so it is fully tested.
+/// The "Fix My Problem" checks. Pure logic on one <see cref="AudioSnapshot"/>, so it is fully tested.
 /// Problems come first, then things to check yourself, then the OK lines.
 /// </summary>
 public static class Diagnose
@@ -26,11 +26,11 @@ public static class Diagnose
 
     public static readonly IReadOnlyDictionary<Problem, string> Names = new Dictionary<Problem, string>
     {
-        [Problem.NobodyHearsMe] = "Nobody hears me",
-        [Problem.IHearNothing] = "I hear nothing",
-        [Problem.TooQuiet] = "Too quiet",
+        [Problem.NobodyHearsMe] = "Nobody Hears Me",
+        [Problem.IHearNothing] = "I Hear Nothing",
+        [Problem.TooQuiet] = "Too Quiet",
         [Problem.Echo] = "Echo",
-        [Problem.FriendsHearMyGame] = "Friends hear my game",
+        [Problem.FriendsHearMyGame] = "Friends Hear My Game",
     };
 
     public static IReadOnlyList<Finding> Run(Problem problem, AudioSnapshot s)
@@ -47,7 +47,7 @@ public static class Diagnose
         return list.OrderBy(f => f.Level switch { FindingLevel.Problem => 0, FindingLevel.CheckYourself => 1, _ => 2 }).ToList();
     }
 
-    // ---------- Nobody hears me ----------
+    // ---------- Nobody Hears Me ----------
 
     private static List<Finding> NobodyHearsMe(AudioSnapshot s)
     {
@@ -66,7 +66,7 @@ public static class Diagnose
         return f;
     }
 
-    // ---------- I hear nothing ----------
+    // ---------- I Hear Nothing ----------
 
     private static List<Finding> IHearNothing(AudioSnapshot s)
     {
@@ -77,7 +77,7 @@ public static class Diagnose
             Apps(s, f, quiet: false);
             if (s.Outputs.Count(d => d.IsReady) > 1)
                 f.Add(new Finding(FindingLevel.CheckYourself, "Sound goes to one device",
-                    $"Windows sends sound to \"{output.Name}\". If you listen on a different device, go to My devices and click \"Use this one\" on it."));
+                    $"Windows sends sound to \"{output.Name}\". If you listen on a different device, go to My Devices and click \"Use this one\" on it."));
             ChatOutput(s, output, f);
         }
         f.Add(new Finding(FindingLevel.CheckYourself, "The volume on your speakers or headset",
@@ -85,7 +85,7 @@ public static class Diagnose
         return f;
     }
 
-    // ---------- Too quiet ----------
+    // ---------- Too Quiet ----------
 
     private static List<Finding> TooQuiet(AudioSnapshot s)
     {
@@ -109,7 +109,7 @@ public static class Diagnose
             else f.Add(new Finding(FindingLevel.Ok, "Mic volume", $"\"{mic.Name}\" is at {Fix.Percent(mv)}."));
         }
         f.Add(new Finding(FindingLevel.CheckYourself, "Test your mic level",
-            "Go to Mic test and use the Mic level helper. It tells you if friends hear you too quietly."));
+            "Go to Mic Test and use the Mic Level Helper. It tells you if friends hear you too quietly."));
         return f;
     }
 
@@ -127,7 +127,7 @@ public static class Diagnose
         return f;
     }
 
-    // ---------- Friends hear my game ----------
+    // ---------- Friends Hear My Game ----------
 
     private static List<Finding> FriendsHearMyGame(AudioSnapshot s)
     {
@@ -203,7 +203,7 @@ public static class Diagnose
                 any = true;
             }
         }
-        if (!any) f.Add(new Finding(FindingLevel.Ok, "App volumes", s.Apps.Count == 0
+        if (!any) f.Add(new Finding(FindingLevel.Ok, "App Volumes", s.Apps.Count == 0
             ? "No app plays sound now. Start the app, then check again."
             : "No app is muted or very quiet."));
     }

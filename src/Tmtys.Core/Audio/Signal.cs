@@ -52,7 +52,7 @@ public sealed record LevelStats(double Peak, double Rms, double ClippedFraction)
 
 public enum MicVerdict { TooQuiet, Good, TooLoud, TooNoisy }
 
-/// <summary>The Mic level helper: 3 seconds of quiet, then 5 seconds of normal talking.</summary>
+/// <summary>The Mic Level Helper: 3 seconds of quiet, then 5 seconds of normal talking.</summary>
 public static class MicLevel
 {
     public static MicVerdict Judge(LevelStats quiet, LevelStats talking)

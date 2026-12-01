@@ -13,11 +13,11 @@ Not released yet.
 
 ## What it does
 
-- **My devices**: your mics, speakers and headsets, which one Windows uses, "Use this one", "Unmute".
-- **Mic test**: live level bar, record 5 seconds and hear it back, and the Mic level helper.
-- **Headphone test**: a sound from 6 places (left, right, front, back, up, down). Real 3D with Windows spatial sound, a stereo estimate without it.
-- **Fix my problem**: Nobody hears me, I hear nothing, Too quiet, Echo, Friends hear my game.
-- **App volumes**: the volume of each app that plays sound now.
+- **My Devices**: your mics, speakers and headsets, which one Windows uses, "Use this one", "Unmute".
+- **Mic Test**: live level bar, record 5 seconds and hear it back, and the Mic Level Helper.
+- **Headphone Test**: a sound from 6 places (left, right, front, back, up, down). Real 3D with Windows spatial sound, a stereo estimate without it.
+- **Fix My Problem**: Nobody Hears Me, I Hear Nothing, Too Quiet, Echo, Friends Hear My Game.
+- **App Volumes**: the volume of each app that plays sound now.
 - Every change has an Undo button at the bottom.
 - **Settings** (gear next to the Online/Offline sign): theme (Same as Windows, Light, Dark), Earl, logs,
   Report a bug, Request a feature, About.

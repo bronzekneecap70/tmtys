@@ -4,7 +4,7 @@ using Tmtys.Core.Audio;
 
 namespace Tmtys.App.Views;
 
-/// <summary>My devices: one card per mic or speaker, with "Use this one" and "Unmute".</summary>
+/// <summary>My Devices: one card per mic or speaker, with "Use this one" and "Unmute".</summary>
 public sealed class DevicesView : StackPanel
 {
     private readonly Flow _flow;

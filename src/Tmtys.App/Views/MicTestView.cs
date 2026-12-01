@@ -7,8 +7,8 @@ using Tmtys.Core.Audio;
 namespace Tmtys.App.Views;
 
 /// <summary>
-/// Mic test: live level bar, record 5 seconds and hear it back. The recording lives in memory only and is
-/// deleted when the user leaves the page. Also the Mic level helper (3 s quiet, then 5 s talking).
+/// Mic Test: live level bar, record 5 seconds and hear it back. The recording lives in memory only and is
+/// deleted when the user leaves the page. Also the Mic Level Helper (3 s quiet, then 5 s talking).
 /// </summary>
 public sealed class MicTestView : StackPanel
 {
@@ -42,7 +42,7 @@ public sealed class MicTestView : StackPanel
         var device = Shell.Audio!.DefaultDevice(Flow.Input);
         if (device == null)
         {
-            Children.Add(Ui.Card(Ui.Heading("No mic found"), Ui.Text("Plug in a mic or headset. If it is plugged in, go to Fix my problem > Nobody hears me.", muted: true)));
+            Children.Add(Ui.Card(Ui.Heading("No mic found"), Ui.Text("Plug in a mic or headset. If it is plugged in, go to Fix My Problem > Nobody Hears Me.", muted: true)));
             return;
         }
 
@@ -59,7 +59,7 @@ public sealed class MicTestView : StackPanel
         catch (Exception ex) when (AudioErrors.Is(ex))
         {
             Children.Add(Ui.Card(Ui.Heading("I cannot listen to your mic"),
-                Ui.Text("Windows did not let the program use the mic. Check the mic privacy setting (Fix my problem > Nobody hears me).\n\nWindows said: " + ex.Message, muted: true)));
+                Ui.Text("Windows did not let the program use the mic. Check the mic privacy setting (Fix My Problem > Nobody Hears Me).\n\nWindows said: " + ex.Message, muted: true)));
             return;
         }
 
@@ -69,7 +69,7 @@ public sealed class MicTestView : StackPanel
             _status.Text = "I check your mic level in two steps: 3 seconds of quiet, then 5 seconds of normal talking.";
             _buttons.Children.Clear();
             _buttons.Children.Add(Ui.Button("Check my mic level", async (_, _) => await HelperAsync(), main: true));
-            Children.Add(Ui.Card(Ui.Heading("Mic level helper"), header, _bar, _status, _buttons));
+            Children.Add(Ui.Card(Ui.Heading("Mic Level Helper"), header, _bar, _status, _buttons));
         }
         else
         {
@@ -77,7 +77,7 @@ public sealed class MicTestView : StackPanel
             _buttons.Children.Clear();
             _buttons.Children.Add(Ui.Button("Record 5 seconds", async (_, _) => await RecordAsync(), main: true,
                 tooltip: "Records 5 seconds into memory. It is never saved to a file."));
-            Children.Add(Ui.Card(Ui.Heading("Level and recording"), header, _bar, _status, _buttons,
+            Children.Add(Ui.Card(Ui.Heading("Level and Recording"), header, _bar, _status, _buttons,
                 Ui.Text("Privacy: the recording stays in memory and is deleted when you leave this page.", 11, muted: true, margin: new Thickness(0, 10, 0, 0))));
         }
     }
@@ -121,7 +121,7 @@ public sealed class MicTestView : StackPanel
         {
             _status.Text = "Playing...";
             await SoundPlayer.MonoAsync(speaker, _recording, _mic.SampleRate);
-            _status.Text = "Did you hear yourself? If yes, your mic works. If no sound came, go to Headphone test.";
+            _status.Text = "Did you hear yourself? If yes, your mic works. If no sound came, go to Headphone Test.";
         }
         catch (Exception ex) when (AudioErrors.Is(ex))
         {

@@ -176,12 +176,12 @@ public partial class MainWindow : Window
         if (!_pageCache.TryGetValue(page.Name, out var content))
             _pageCache[page.Name] = content = SafeBuild(() => page.Name switch
             {
-                "My devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and headsets", () => new DevicesView(Flow.Output))),
-                "Mic test" => Ui.Tabs(("Level and recording", () => new MicTestView(helper: false)), ("Mic level helper", () => new MicTestView(helper: true))),
-                "Headphone test" => Ui.Tabs(("6 places", () => new HeadphoneTestView())),
-                "Fix my problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
-                "App volumes" => Ui.Tabs(("Now playing", () => new AppVolumesView())),
-                _ => Ui.Tabs(("Look", BuildLook), ("Earl", BuildEarl), ("Logs and reports", BuildHelp), ("About", BuildAbout)),
+                "My Devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and Headsets", () => new DevicesView(Flow.Output))),
+                "Mic Test" => Ui.Tabs(("Level and Recording", () => new MicTestView(helper: false)), ("Mic Level Helper", () => new MicTestView(helper: true))),
+                "Headphone Test" => Ui.Tabs(("6 Places", () => new HeadphoneTestView())),
+                "Fix My Problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
+                "App Volumes" => Ui.Tabs(("Now Playing", () => new AppVolumesView())),
+                _ => Ui.Tabs(("Look", BuildLook), ("Earl", BuildEarl), ("Logs and Reports", BuildHelp), ("About", BuildAbout)),
             });
         PageBody.Content = content;
         if (sayHello && Corner.IsVisible) Corner.Say(EarlQuotes.ForTab(page.Name));
