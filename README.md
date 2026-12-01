@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/icon_256.png" alt="Take Me To Your Speaker icon" width="128"></p>
+
 # Take Me To Your Speaker
 
 A free, portable Windows program that helps you fix your mic and your speakers or headset, in plain words.
