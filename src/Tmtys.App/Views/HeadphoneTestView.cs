@@ -50,7 +50,7 @@ public sealed class HeadphoneTestView : StackPanel
         ShowStartButtons();
 
         Children.Add(VolumeCard(output));
-        var card = Ui.Card(Ui.Heading("6 Places"), header, _status, _buttons);
+        var card = Ui.Card(Ui.Heading("Where do you hear it?"), header, _status, _buttons);
         Children.Add(card);
 
         var single = new WrapPanel();
