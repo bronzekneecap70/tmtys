@@ -1,0 +1,13 @@
+# Change log
+
+## 1.0.0 - first public release
+
+- Quick Check: one click before a game or a call, with Fix, Fix all and Ignore.
+- My Devices: pick the mic and speaker Windows uses, unmute, turn devices off and on.
+- Setups: Gaming, Meeting and Music, with your own names and pixel icons.
+- Mic Test: level bar, 5 second recording (memory only), Mic Level Helper, Who Is Listening.
+- Headphone Test: 6 places, test volume, Sound Check (bass, middle, highs, balance).
+- Fix My Problem: Nobody Hears Me, I Hear Nothing, Too Quiet, Echo, Friends Hear My Game.
+- App Volumes: the volume of each app that plays sound now.
+- Mute key (Ctrl+Alt+M), tray icon, new device card, unplug note, Start with Windows.
+- One blue Undo for every change, light and dark themes, holiday costumes, Check for updates.

@@ -391,6 +391,27 @@ static class Tests
         Check(MicUsers.Help.Keys.Order().SequenceEqual(new[] { "Discord", "Steam", "Teams", "Zoom" }), "help for Discord, Teams, Zoom, Steam");
     }
 
+    public static void UpdateReadsTheReleaseSafely()
+    {
+        var sha = new string('a', 64);
+        var json = "{\"tag_name\":\"v1.0.1\",\"html_url\":\"https://github.com/x/y/releases/tag/v1.0.1\",\"body\":\"- Fixed the mute key\\n- Faster\",\"assets\":[" +
+                   "{\"name\":\"notes.txt\",\"browser_download_url\":\"https://github.com/x/y/notes.txt\"}," +
+                   "{\"name\":\"TakeMeToYourSpeaker.exe\",\"size\":123,\"digest\":\"sha256:" + sha + "\",\"browser_download_url\":\"https://github.com/x/y/releases/download/v1.0.1/TakeMeToYourSpeaker.exe\"}]}";
+        var r = Release.FromGitHubJson(json);
+        Check(r.Version == "1.0.1" && r.Sha256 == sha && r.Size == 123 && r.ExeUrl.EndsWith("/TakeMeToYourSpeaker.exe"), "version, exe and checksum read");
+        Check(Release.Highlights(r.Notes).SequenceEqual(new[] { "Fixed the mute key", "Faster" }), "short notes");
+        var noDigest = Release.FromGitHubJson(json.Replace("\"digest\":\"sha256:" + sha + "\",", "").Replace("- Faster", "SHA-256: " + new string('B', 64)));
+        Check(noDigest.Sha256 == new string('b', 64), "checksum from the notes when there is no digest");
+        var bad = false;
+        try { Release.FromGitHubJson(json.Replace("https://github.com/x/y/releases/download", "https://evil.example/x")); } catch (InvalidDataException) { bad = true; }
+        Check(bad, "a download from another host is refused");
+        bad = false;
+        try { Release.FromGitHubJson("{oops"); } catch (InvalidDataException) { bad = true; }
+        Check(bad, "damaged answer");
+        Check(Release.IsNewer("1.0.1", "1.0.0") && Release.IsNewer("1.0.10", "1.0.9") && Release.IsNewer("1.0.0", "1.0.0-rc.1")
+              && !Release.IsNewer("1.0.0", "1.0.0") && !Release.IsNewer("0.10.1", "1.0.0"), "version order");
+    }
+
     public static void ChatOnlyChangesOnlyChat()
     {
         var a = new FakeAudio { Devices = { Mic("a"), Mic("b", def: false) } };

@@ -27,7 +27,7 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         PlaceOnPrimaryMonitor();
-        VersionText.Text = $"Version {VersionString} (not released)";
+        VersionText.Text = $"Version {VersionString}";
         App.ThemeChanged += UpdateThemeButtons;
         Network.Changed += UpdateNetwork;
         UpdateNetwork();
@@ -522,9 +522,58 @@ public partial class MainWindow : Window
         }
     }
 
-    private UIElement BuildAbout() => Ui.Card(Ui.Heading("Take Me To Your Speaker " + VersionString),
-        Ui.Short("The program sends nothing by itself.", "Your mic sound stays on this PC and the test recording is never saved. Reports are sent only after you click Send, and only while Online."),
-        Ui.Text("Fonts: Audiowide and Righteous by Astigmatic, SIL Open Font License 1.1.\nSound: NAudio by Mark Heath and contributors, MIT license.", 12, muted: true));
+    private UIElement BuildAbout()
+    {
+        var status = Ui.Text("", 13, muted: true);
+        Button? check = null;
+        check = Ui.Button("Check for updates", async (_, _) => await CheckForUpdatesAsync(status, check!), main: true,
+            tooltip: "Asks the public release page for the newest version. Nothing about you is sent. Needs Online.");
+        var panel = new StackPanel();
+        panel.Children.Add(Ui.Card(Ui.Heading("Take Me To Your Speaker " + VersionString),
+            Ui.Short("The program sends nothing by itself.", "Your mic sound stays on this PC and the test recording is never saved. Reports are sent only after you click Send, and the update check only after you click it, both only while Online."),
+            Ui.Row(check, Ui.Button("Download page", (_, _) => Updater.OpenReleasesPage(), tooltip: "Opens the release page in your browser.")), status));
+        panel.Children.Add(Ui.Card(Ui.Heading("Credits"),
+            Ui.Text("Fonts: Audiowide and Righteous by Astigmatic, SIL Open Font License 1.1.\nSound: NAudio by Mark Heath and contributors, MIT license.", 12, muted: true)));
+        return panel;
+    }
+
+    private async Task CheckForUpdatesAsync(TextBlock status, Button check)
+    {
+        if (!Network.Online)
+        {
+            if (!MessageDialog.Ask(this, "Go Online?", "The update check needs Online. It only asks the release page for the newest version. Online lasts until you close the program.", "Go Online", "Stay Offline"))
+                return;
+            Network.Set(true);
+        }
+        check.IsEnabled = false;
+        status.Text = "Checking...";
+        try
+        {
+            var release = await Updater.CheckAsync();
+            if (release == null || !Updater.IsNewer(release))
+            {
+                status.Text = $"You have the newest version ({VersionString}).";
+                Log.Info("Update check: newest");
+                return;
+            }
+            Log.Info("Update check: " + release.Version + " is out");
+            var news = Release.Highlights(release.Notes);
+            status.Text = $"Version {release.Version} is out.";
+            if (!MessageDialog.Ask(this, $"Update to {release.Version}?",
+                    $"You have {VersionString}. Version {release.Version} is out." + (news.Count > 0 ? "\n\nWhat is new:\n" + string.Join("\n", news.Select(n => "• " + n)) : "") +
+                    "\n\nI download it, check it, and start the new version. This version then closes. Your settings stay.", "Update now", "Not now"))
+                return;
+            status.Text = "Downloading... 0%";
+            await Updater.InstallAsync(release, new Progress<double>(p => status.Text = $"Downloading... {p:P0}"));
+            Quit(); // the new version is starting: this one closes by itself (family rule)
+        }
+        catch (UpdateException ex)
+        {
+            status.Text = ex.Message;
+            Log.Warn("Update: " + ex.Message);
+        }
+        finally { check.IsEnabled = true; }
+    }
 
     private void UpdateThemeButtons()
     {

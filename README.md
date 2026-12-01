@@ -70,7 +70,7 @@ Short version: **your sound stays on your PC.**
 - ❌ It never sends your device list, your app list, your user name or your PC name.
 - ❌ Your mic sound stays in memory. The test recording is never saved to disk.
 - ❌ It never needs admin rights.
-- ✅ **Offline by default.** The **Online / Offline** button at the top left shows the state. Online is used only to send a report, and only until the program closes.
+- ✅ **Offline by default.** The **Online / Offline** button at the top left shows the state. Online is used only to send a report or to check for updates after you click, and only until the program closes.
 - ✅ **Who Is Listening** reads the Windows mic privacy list. It shows only the program names, never folder paths, and it changes nothing.
 - ✅ Online, the program connects only for these:
 
@@ -78,6 +78,7 @@ Short version: **your sound stays on your PC.**
 |---|---|
 | Report a bug | Only the text you see and can change. If you tick **Add the log**, the last log lines (you read them first; device names, user name and PC name are not in the log). |
 | Request a feature | Only the text you see and can change. |
+| Check for updates (Settings > About) | Nothing about you. It asks the public GitHub release page for the newest version. **Update now** downloads the new `TakeMeToYourSpeaker.exe`, checks its SHA-256, starts it, and the old version closes. |
 
 Nothing is sent until you click **Send**. **Copy text** sends nothing.
 
@@ -87,10 +88,12 @@ The log is on your PC only: `%LOCALAPPDATA%\TakeMeToYourSpeaker\logs`, kept for 
 
 ## 🚀 Get started
 
-1. Open the **Releases** page and download **`TakeMeToYourSpeaker.exe`**.
+1. Open the [**Releases**](../../releases/latest) page and download **`TakeMeToYourSpeaker.exe`**.
 2. Double-click it. You do not need to install anything.
 
 **Requirements:** Windows 10 or 11 (64-bit).
+
+**Updates:** go to **Settings > About** and click **Check for updates**. The program never checks by itself.
 
 **Start with Windows** is off. To turn it on, go to **Settings > Mute Key**. It puts a shortcut in your own Startup folder (no admin), and the program starts in the tray.
 

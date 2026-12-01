@@ -26,6 +26,8 @@ public partial class App : Application
     {
         Settings = AppSettings.Load(AppSettings.DefaultPath);
         if (e.Args.Length == 2 && e.Args[0] == "--screenshots") Tmtys.App.MainWindow.ScreenshotFolder = System.IO.Path.GetFullPath(e.Args[1]);
+        // After an update: the old version is still closing. Wait for it before the single-instance check.
+        Services.Updater.WaitForOldVersion(e.Args);
         // One copy at a time: the window can hide in the tray, so a second start only opens the first window.
         if (Tmtys.App.MainWindow.ScreenshotFolder == null)
         {
