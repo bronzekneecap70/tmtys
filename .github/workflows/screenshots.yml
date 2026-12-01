@@ -1,0 +1,67 @@
+name: Layout screenshots
+
+# Test builds: opens every page at three window sizes (window, full screen wide, full screen tall)
+# in dark and light, and saves the screenshots as a build artifact and on the "layout-shots" branch.
+# Nobody has to take control of the owner's PC for a layout check.
+on:
+  push:
+    branches: ["main", "claude/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Build art, icon and fonts
+        working-directory: assets
+        run: |
+          pip install pillow
+          python make_art.py
+
+      - name: Tests
+        run: dotnet run --project tests/Tmtys.Core.Tests -c Release
+
+      - name: Publish portable exe
+        run: dotnet publish src/Tmtys.App -c Release -o out
+
+      - name: Take screenshots
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $exe = Get-ChildItem out -Filter *.exe | Select-Object -First 1
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList '--screenshots', "$PWD\shots" -PassThru
+          if (-not $p.WaitForExit(600000)) { $p.Kill(); Write-Host "Timed out." }
+          Get-ChildItem shots | Format-Table Name, Length
+          $log = Get-ChildItem "$env:LOCALAPPDATA\TakeMeToYourSpeaker\logs" -Filter *.log -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($log) { Copy-Item $log.FullName shots\ }
+          if ((Get-ChildItem shots -Filter *.png).Count -eq 0) { exit 1 }
+
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots
+          path: shots/
+
+      - name: Save to the layout-shots branch
+        shell: pwsh
+        run: |
+          Set-Location shots
+          git init -q -b layout-shots
+          git config user.name "tmtys"
+          git config user.email "362491531+bronzekneecap70@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Layout screenshots"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" layout-shots

@@ -37,6 +37,7 @@ public partial class MainWindow : Window
         UpdateUndo();
         BuildNav();
         UpdateEarlColumn();
+        if (ScreenshotFolder is { } folder) Loaded += async (_, _) => await TakeScreenshotsAsync(folder);
     }
 
     public static string VersionString

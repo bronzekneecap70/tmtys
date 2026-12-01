@@ -24,6 +24,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         Settings = AppSettings.Load(AppSettings.DefaultPath);
+        if (e.Args.Length == 2 && e.Args[0] == "--screenshots") Tmtys.App.MainWindow.ScreenshotFolder = System.IO.Path.GetFullPath(e.Args[1]);
         Services.Log.Info($"Start: Take Me To Your Speaker {Tmtys.App.MainWindow.VersionString}, Windows {Environment.OSVersion.Version}, theme {Settings.EffectiveTheme}");
         // Every window and dialog gets the title bar in the theme colors when it opens.
         EventManager.RegisterClassHandler(typeof(Window), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) => ApplyTitleBar((Window)s)));
@@ -92,6 +93,13 @@ public partial class App : Application
         }
         try { ThemeChanged?.Invoke(); }
         catch (Exception ex) when (ex is not OutOfMemoryException) { Remember(ex); }
+    }
+
+    /// <summary>Changes the colors for the layout screenshots only. Nothing is saved.</summary>
+    public static void PreviewTheme(ThemeMode mode)
+    {
+        Settings.Theme = mode;
+        ApplyTheme();
     }
 
     /// <summary>Sets the theme choice and saves it on this PC.</summary>

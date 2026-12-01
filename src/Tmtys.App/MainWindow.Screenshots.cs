@@ -1,0 +1,95 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Tmtys.Core;
+using Tmtys.App.Services;
+
+namespace Tmtys.App;
+
+/// <summary>
+/// Layout check for test builds: "TakeMeToYourSpeaker.exe --screenshots &lt;folder&gt;" opens each page at three window
+/// sizes (normal window, full screen wide, full screen tall) in dark and light, saves a PNG of each, and closes.
+/// Used by the build machine, so nobody has to take control of the owner's PC. It changes nothing and sends nothing.
+/// </summary>
+public partial class MainWindow
+{
+    public static string? ScreenshotFolder { get; set; }
+
+    private static readonly (string Name, int Width, int Height)[] ShotSizes =
+    {
+        ("1-window", 1240, 800),
+        ("2-wide", 1920, 1040),
+        ("3-tall", 1080, 1880),
+    };
+
+    private async Task TakeScreenshotsAsync(string folder)
+    {
+        Directory.CreateDirectory(folder);
+        Log.Info("Layout screenshots: start");
+        var savedTheme = App.Settings.Theme;
+        // Windows does not let a window grow bigger than the screen of the build machine. So the page moves into
+        // a Canvas (no size limit, no clip) and gets the test size itself. Resources stay the window's.
+        var root = WindowRoot;
+        Content = null;
+        var canvas = new Canvas();
+        canvas.Children.Add(root);
+        Content = canvas;
+
+        var navButtons = Nav.Children.OfType<RadioButton>().ToList();
+        var pages = Pages.All.Select((p, i) => (p.Name, (Action)(() => navButtons[i].IsChecked = true)))
+            .Append(("Settings", () => OnSettings(this, new RoutedEventArgs())))
+            .ToList();
+
+        foreach (var theme in new[] { ThemeMode.Dark, ThemeMode.Light })
+        {
+            App.PreviewTheme(theme);
+            foreach (var (sizeName, w, h) in ShotSizes)
+            {
+                root.Width = w;
+                root.Height = h;
+                foreach (var (page, show) in pages)
+                {
+                    try
+                    {
+                        show();
+                        await Task.Delay(2500); // layout, Earl's walk-in, bubble pop-in and typewriter text
+                        var name = page.ToLowerInvariant().Replace(' ', '-');
+                        Save(root, Path.Combine(folder, $"{sizeName}-{theme.ToString().ToLowerInvariant()}-{name}.png"));
+                    }
+                    catch (Exception ex) when (ex is not OutOfMemoryException)
+                    {
+                        Log.Error($"Layout screenshot {sizeName} {theme} {page}", ex);
+                    }
+                }
+            }
+        }
+        App.Settings.Theme = savedTheme;
+        Log.Info("Layout screenshots: done");
+        Application.Current.Shutdown(0);
+    }
+
+    private void Save(FrameworkElement element, string path)
+    {
+        UpdateLayout();
+        var size = new Rect(0, 0, element.ActualWidth, element.ActualHeight);
+        var visual = new DrawingVisual();
+        using (var dc = visual.RenderOpen())
+        {
+            dc.DrawRectangle(Background, null, size);
+            dc.DrawImage(Render(element, size.Width, size.Height), size);
+        }
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(Render(visual, size.Width, size.Height)));
+        using var file = File.Create(path);
+        encoder.Save(file);
+    }
+
+    private static RenderTargetBitmap Render(Visual visual, double width, double height)
+    {
+        var bitmap = new RenderTargetBitmap((int)Math.Ceiling(width), (int)Math.Ceiling(height), 96, 96, PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        return bitmap;
+    }
+}
