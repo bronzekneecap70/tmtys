@@ -234,7 +234,7 @@ public partial class MainWindow : Window
                 "My Devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and Headsets", () => new DevicesView(Flow.Output))),
                 "Setups" => new SetupsView(),
                 "Mic Test" => Ui.Tabs(("Level and Recording", () => new MicTestView(helper: false)), ("Mic Level Helper", () => new MicTestView(helper: true))),
-                "Headphone Test" => Ui.Tabs(("6 Places", () => new HeadphoneTestView())),
+                "Headphone Test" => Ui.Tabs(("6 Places", () => new HeadphoneTestView()), ("Sound Check", () => new SoundCheckView())),
                 "Fix My Problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
                 "App Volumes" => Ui.Tabs(("Now Playing", () => new AppVolumesView())),
                 _ => Ui.Tabs(("Look", BuildLook), ("Mute Key", BuildMuteKey), ("New Device Notifications", BuildNewDevices), ("Earl", BuildEarl), ("Logs and Reports", BuildHelp), ("About", BuildAbout)),

@@ -137,7 +137,7 @@ static class Tests
     public static void TabNamesAreWrittenLikeTitles()
     {
         // Sidebar tabs, sub-tabs (MainWindow.ShowPage) and the problem tabs.
-        var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Now Playing",
+        var subTabs = new[] { "Mics", "Speakers and Headsets", "Level and Recording", "Mic Level Helper", "6 Places", "Sound Check", "Now Playing",
             "Look", "Mute Key", "New Device Notifications", "Earl", "Logs and Reports", "About" };
         foreach (var t in Tabs.Concat(subTabs).Concat(Diagnose.Names.Values))
             Check(Titles.IsTitleCase(t), $"\"{t}\" is written like a title");
@@ -354,6 +354,23 @@ static class Tests
         Check(saved.IsSaved && Setups.IsActive(saved, snap) && Setups.Missing(saved, snap) == null, "save now: active, nothing missing");
         Check(Setups.Missing(gaming, snap) is { } m && m.Contains("M2") && m.Contains("HS"), "missing devices are named");
         Check(Setups.Defaults().Select(x => x.Name).SequenceEqual(new[] { "Gaming", "Meeting", "Music" }) && Setups.Icons.Length == 8, "3 setups, 8 icons");
+    }
+
+    public static void SoundCheckGivesPlainLines()
+    {
+        var left = SoundCheck.Tone(48000, 2, 1000, 0.5, 0.2f, pan: -1);
+        Check(left.Where((_, i) => i % 2 == 1).All(v => Math.Abs(v) < 1e-6) && left.Max() <= 0.2f + 1e-6, "left tone: right channel silent, level not above the amplitude");
+        var center = SoundCheck.Tone(48000, 2, 60, 0.5, 0.2f);
+        Check(Math.Abs(center.Where((_, i) => i % 2 == 0).Max() - center.Where((_, i) => i % 2 == 1).Max()) < 1e-4, "center: both sides the same");
+        Check(Math.Abs(center[0]) < 1e-6 && Math.Abs(center[^1]) < 0.01, "soft start and end (no click)");
+        var all = SoundCheck.Judge(new Dictionary<Band, Heard> { [Band.Low] = Heard.Well, [Band.Middle] = Heard.Well, [Band.High] = Heard.Well },
+            new[] { (Side.Left, Side.Left), (Side.Center, Side.Center), (Side.Right, Side.Right) });
+        Check(all.Count == 3 && all.All(l => l.Ok && l.Tip == null), "all good: 3 OK lines (bass, highs, balance)");
+        var bad = SoundCheck.Judge(new Dictionary<Band, Heard> { [Band.Low] = Heard.Nothing, [Band.Middle] = Heard.Nothing },
+            new[] { (Side.Left, Side.Right), (Side.Center, Side.Center), (Side.Right, Side.Left) });
+        Check(bad[0].Area == "Sound" && !bad[0].Ok, "no middle tone: first line");
+        Check(bad.Any(l => l.Area == "Balance" && l.Text.Contains("swapped")), "left and right swapped");
+        Check(SoundCheck.BalanceRounds(new Random(1)).Distinct().Count() == 3, "each side once");
     }
 
     public static void ChatOnlyChangesOnlyChat()

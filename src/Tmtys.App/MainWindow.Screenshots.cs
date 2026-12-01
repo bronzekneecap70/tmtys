@@ -104,6 +104,13 @@ public partial class MainWindow
                         var tab = ((string)((TabItem)tabs.Items[i]).Header).ToLowerInvariant().Replace(' ', '-');
                         Save(root, Path.Combine(folder, $"5-settings-{t}-{tab}.png"));
                     }
+                navButtons[Pages.All.ToList().FindIndex(p => p.Name == "Headphone Test")].IsChecked = true;
+                if (PageBody.Content is TabControl headphone && headphone.Items.Count > 1)
+                {
+                    headphone.SelectedIndex = 1;
+                    await Task.Delay(1200);
+                    Save(root, Path.Combine(folder, $"7-headphone-{t}-sound-check.png"));
+                }
                 var devices = new[]
                 {
                     new Tmtys.Core.Audio.AudioDevice("a", "Headset Earphone (USB Headset)", Tmtys.Core.Audio.Flow.Output, Tmtys.Core.Audio.DeviceState.Ready,

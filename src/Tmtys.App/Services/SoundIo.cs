@@ -146,6 +146,13 @@ public static class SoundPlayer
         return PlayAsync(speaker, Directions.Make(direction, rate, channels, amplitude), rate, channels);
     }
 
+    /// <summary>A sound made for the speaker's own rate and channel count (Sound Check tones).</summary>
+    public static Task MadeAsync(MMDevice speaker, Func<int, int, float[]> make)
+    {
+        var (rate, channels) = Format(speaker);
+        return PlayAsync(speaker, make(rate, channels), rate, channels);
+    }
+
     /// <summary>Mono sound (for example the mic test) on all channels of the speaker.</summary>
     public static Task MonoAsync(MMDevice speaker, float[] mono, int monoRate)
     {

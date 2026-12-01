@@ -47,10 +47,11 @@ public sealed class SetupsView : StackPanel
         var use = Ui.Button("Use", (_, _) => Use(setup), main: true,
             tooltip: missing ?? "Windows uses this mic and this speaker or headset (for all sound and for chat) at the saved volumes. The blue Undo puts your old sound back.");
         use.IsEnabled = setup.IsSaved && missing == null;
-        var save = Ui.Button("Save what I use now", (_, _) => Save(setup), tooltip: "Keeps the mic and the speaker or headset that Windows uses now, with their volumes.");
+        var save = Ui.Button("Save what I use now", (_, _) => Save(setup), main: !setup.IsSaved, tooltip: "Keeps the mic and the speaker or headset that Windows uses now, with their volumes.");
         var edit = Ui.Button(_editing == index ? "Done" : "Name and icon", (_, _) => { _editing = _editing == index ? null : index; Build(); },
             tooltip: "Give this setup a new name and a pixel icon.");
-        var card = Ui.Card(title, details, Ui.Row(use, save, edit));
+        // A setup that is not saved yet has nothing to use: "Save" is its first button.
+        var card = Ui.Card(title, details, setup.IsSaved ? Ui.Row(use, save, edit) : Ui.Row(save, edit));
         if (_editing == index) ((StackPanel)card.Child).Children.Add(Editor(setup));
         return card;
     }

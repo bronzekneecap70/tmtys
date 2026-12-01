@@ -19,7 +19,7 @@ Not released yet.
 - **My Devices**: your mics, speakers and headsets, which one Windows uses, "Use this one", "Unmute".
 - **Setups**: 3 saved sound setups (Gaming, Meeting, Music; rename them and pick one of 8 pixel icons). "Save what I use now" keeps the mic, the speaker or headset and their volumes; "Use" puts them back in one click, and one Undo puts the old sound back. Also in the tray menu.
 - **Mic Test**: live level bar, record 5 seconds and hear it back, and the Mic Level Helper.
-- **Headphone Test**: a sound from 6 places (left, right, front, back, up, down), with a test volume slider. Real 3D with Windows spatial sound, a stereo estimate without it.
+- **Headphone Test**: a sound from 6 places (left, right, front, back, up, down), with a test volume slider. Real 3D with Windows spatial sound, a stereo estimate without it. **Sound Check**: quiet bass, middle and high tones and a left/center/right balance test, with one plain line and a tip for each.
 - **Fix My Problem**: Nobody Hears Me, I Hear Nothing, Too Quiet, Echo, Friends Hear My Game.
 - **App Volumes**: the volume of each app that plays sound now.
 - **Mute key**: Ctrl+Alt+M (change it in Settings > Mute Key) mutes and unmutes your mic in every app and game. A soft beep and a small "MIC MUTED" / "MIC ON" sign show the new state (both can be turned off). It never takes the focus from your game.
