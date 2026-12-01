@@ -178,7 +178,7 @@ public partial class MainWindow : Window
             {
                 "My devices" => Ui.Tabs(("Mics", () => new DevicesView(Flow.Input)), ("Speakers and headsets", () => new DevicesView(Flow.Output))),
                 "Mic test" => Ui.Tabs(("Level and recording", () => new MicTestView(helper: false)), ("Mic level helper", () => new MicTestView(helper: true))),
-                "Speaker test" => Ui.Tabs(("Left and right", () => new SpeakerTestView())),
+                "Headphone test" => Ui.Tabs(("6 places", () => new HeadphoneTestView())),
                 "Fix my problem" => Ui.Tabs(Enum.GetValues<Problem>().Select(p => (Diagnose.Names[p], (Func<UIElement>)(() => new FixView(p)))).ToArray()),
                 "App volumes" => Ui.Tabs(("Now playing", () => new AppVolumesView())),
                 _ => Ui.Tabs(("Look", BuildLook), ("Earl", BuildEarl), ("Logs and reports", BuildHelp), ("About", BuildAbout)),

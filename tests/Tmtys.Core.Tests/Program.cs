@@ -17,7 +17,7 @@ static class Tests
 {
     static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
 
-    static readonly string[] Tabs = { "My devices", "Mic test", "Speaker test", "Fix my problem", "App volumes", "Settings" };
+    static readonly string[] Tabs = { "My devices", "Mic test", "Headphone test", "Fix my problem", "App volumes", "Settings" };
 
     public static void EarlHasAllThreeCatchphrases()
     {
@@ -73,6 +73,36 @@ static class Tests
             Check(Palette.Contrast(p["OnAccentBrush"], p["AccentHoverBrush"]) >= 4.5, $"{mode}: button text on hover");
             Check(Palette.Contrast(p["OutlineBrush"], p["BubbleBrush"]) >= 7, $"{mode}: speech bubble text");
         }
+    }
+
+    static double Energy(float[] d, int ch, int channels, bool highOnly)
+    {
+        double e = 0;
+        for (var i = 1; i < d.Length / channels; i++)
+        {
+            var v = highOnly ? d[i * channels + ch] - d[(i - 1) * channels + ch] : d[i * channels + ch]; // difference = more weight on highs
+            e += v * v;
+        }
+        return e;
+    }
+
+    public static void HeadphoneTestSoundsComeFromTheirPlace()
+    {
+        const int rate = 48000;
+        foreach (var d in Enum.GetValues<Direction>())
+        {
+            var s = Directions.Make(d, rate, 2);
+            Check(s.Length > rate && s.All(v => Math.Abs(v) <= 0.301f), $"{d}: length and level");
+            Check(Directions.Names.ContainsKey(d), $"{d}: has a name");
+        }
+        var left = Directions.Make(Direction.Left, rate, 2);
+        Check(Energy(left, 0, 2, false) > 4 * Energy(left, 1, 2, false), "left is louder in the left ear");
+        var right = Directions.Make(Direction.Right, rate, 2);
+        Check(Energy(right, 1, 2, false) > 4 * Energy(right, 0, 2, false), "right is louder in the right ear");
+        double Bright(Direction d) { var x = Directions.Make(d, rate, 2); return Energy(x, 0, 2, true) / Energy(x, 0, 2, false); }
+        Check(Bright(Direction.Back) < Bright(Direction.Front), "behind is darker than in front");
+        Check(Bright(Direction.Down) < Bright(Direction.Up), "below is darker than above");
+        Check(!Directions.IsEstimate(Direction.Left) && Directions.IsEstimate(Direction.Up), "only up/down/front/back are estimates");
     }
 
     public static void TitleBarColorIsBlueGreenRed()

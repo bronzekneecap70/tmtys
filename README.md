@@ -15,7 +15,7 @@ Not released yet.
 
 - **My devices**: your mics, speakers and headsets, which one Windows uses, "Use this one", "Unmute".
 - **Mic test**: live level bar, record 5 seconds and hear it back, and the Mic level helper.
-- **Speaker test**: a beep on the left, then on the right.
+- **Headphone test**: a sound from 6 places (left, right, front, back, up, down). Real 3D with Windows spatial sound, a stereo estimate without it.
 - **Fix my problem**: Nobody hears me, I hear nothing, Too quiet, Echo, Friends hear my game.
 - **App volumes**: the volume of each app that plays sound now.
 - Every change has an Undo button at the bottom.

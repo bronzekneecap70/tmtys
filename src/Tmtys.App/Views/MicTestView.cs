@@ -121,7 +121,7 @@ public sealed class MicTestView : StackPanel
         {
             _status.Text = "Playing...";
             await SoundPlayer.MonoAsync(speaker, _recording, _mic.SampleRate);
-            _status.Text = "Did you hear yourself? If yes, your mic works. If no sound came, go to Speaker test.";
+            _status.Text = "Did you hear yourself? If yes, your mic works. If no sound came, go to Headphone test.";
         }
         catch (Exception ex) when (AudioErrors.Is(ex))
         {
