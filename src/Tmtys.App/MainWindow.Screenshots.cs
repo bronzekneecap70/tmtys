@@ -124,6 +124,15 @@ public partial class MainWindow
                     mic.SelectedIndex = 2;
                     await Task.Delay(1200);
                     Save(root, Path.Combine(folder, $"7-mic-{t}-who-is-listening.png"));
+                    foreach (var (sizeName, w, h) in ShotSizes.Skip(1))
+                    {
+                        root.Width = w;
+                        root.Height = h;
+                        await Task.Delay(1500);
+                        Save(root, Path.Combine(folder, $"7-mic-{t}-who-is-listening-{sizeName}.png"));
+                    }
+                    root.Width = ShotSizes[0].Width;
+                    root.Height = ShotSizes[0].Height;
                 }
                 var devices = new[]
                 {

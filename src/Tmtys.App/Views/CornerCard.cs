@@ -94,8 +94,10 @@ public sealed class CornerCard : Window
 
     private static CornerCard SoundChanged(IReadOnlyList<(AudioDevice Old, AudioDevice New)> changes) => new(
         "Your sound changed",
-        string.Join("\n", changes.Select(c => (c.New.Flow == Flow.Input ? "Mic: " : "Sound: ") + c.New.Name + "\n(before: " + c.Old.Name + ")")),
-        "Windows or another app changed it, not you. Put the old one back?",
+        string.Join("\n", changes.Select(c => c.New.Flow == Flow.Input
+            ? $"Mic now: {c.New.Name}\nMic before: {c.Old.Name}"
+            : $"Sound now: {c.New.Name}\nSound before: {c.Old.Name}")),
+        "Windows or another app changed it. Put the old one back?",
         "PopYellowBrush",
         close => new[]
         {
