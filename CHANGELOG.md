@@ -1,5 +1,9 @@
 # Change log
 
+## 1.0.1
+
+- New program icon: Earl on a dark tile with a mustard edge, like the rest of the Pixel Posse.
+
 ## 1.0.0 - first public release
 
 - Quick Check: one click before a game or a call, with Fix, Fix all and Ignore.

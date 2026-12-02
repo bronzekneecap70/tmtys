@@ -3,7 +3,7 @@
 
 Outputs:
   art_preview.png   all frames side by side (preview for review)
-  app.ico           icon for the .exe (Earl's head on a cream tile with the color stripe)
+  app.ico           icon for the .exe (Earl's head on a dark tile with a mustard edge)
   ../src/Tmtys.App/Art/EarlArt.cs   all frames as data for the app
 Also downloads the speech font (fetch_font.py).
 """
@@ -228,15 +228,27 @@ def write_preview(frames):
 
 
 def write_icon(frames):
-    """Earl's head (beanie to chin, no mic) centered on a cream tile with the color stripe at the bottom."""
+    """Earl's head (beanie to chin, no mic) on a dark tile with a 1-pixel mustard edge and cut corners
+    (the family icon style)."""
     rs = [r[8:34] for r in frames["earl_ok"][:26]]   # head columns only: the mic is to the right
     head = to_img(rs, 1)
-    size = 32
-    tile = Image.new("RGBA", (size, size), (242, 230, 204, 255))
-    d = ImageDraw.Draw(tile)
-    for i, col in enumerate(STRIPE):
-        d.rectangle([0, size - 4 + i, size, size - 4 + i], fill=col)
-    tile.paste(head, ((size - head.width) // 2, 1), head)
+    n = 32
+    card, edge = (30, 22, 16), PAL["Y"]   # deep brown, mustard
+    tile = Image.new("RGBA", (n, n), (0, 0, 0, 0))
+    for y in range(n):
+        for x in range(n):
+            corner = min(x, n - 1 - x) + min(y, n - 1 - y)
+            if corner >= 2:
+                on_edge = min(x, n - 1 - x, y, n - 1 - y) == 0 or corner == 2
+                tile.putpixel((x, y), (edge if on_edge else card) + (255,))
+    inner = Image.new("RGBA", (n - 2, n - 2), (0, 0, 0, 0))
+    inner.paste(head, ((n - 2 - head.width) // 2, n - 2 - head.height), head)
+    tile.alpha_composite(inner, (1, 1))
+    for y in range(n):
+        for x in range(n):
+            if tile.getpixel((x, y))[3] and (min(x, n - 1 - x, y, n - 1 - y) == 0
+                                             or min(x, n - 1 - x) + min(y, n - 1 - y) == 2):
+                tile.putpixel((x, y), edge + (255,))
     sizes = [16, 24, 32, 48, 64, 128, 256]
     big = tile.resize((256, 256), Image.NEAREST)
     big.save(os.path.join(HERE, "app.ico"), sizes=[(s, s) for s in sizes])
