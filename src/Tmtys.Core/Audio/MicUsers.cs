@@ -1,7 +1,13 @@
 namespace Tmtys.Core.Audio;
 
-/// <summary>One app that used the mic: from the Windows mic privacy list (read only).</summary>
-public sealed record MicUser(string Name, bool InUse, DateTime? LastUsed, string? HelpKey);
+/// <summary>
+/// One app that used the mic: from the Windows mic privacy list (read only). While the app records now, Mic is the
+/// name of the mic it records from, and OtherMic is true when that is not the mic Windows uses.
+/// </summary>
+public sealed record MicUser(string Name, bool InUse, DateTime? LastUsed, string? HelpKey, string? Mic = null, bool OtherMic = false);
+
+/// <summary>An app that records from a mic now (a Windows sound session): its program name and the mic.</summary>
+public sealed record Recording(string Program, string MicName, bool IsWindowsMic);
 
 /// <summary>
 /// "Who Is Listening": the apps that Windows lists under mic privacy, with "in use now" and the last time.
@@ -51,15 +57,17 @@ public static class MicUsers
     /// Adds the apps that record from a mic now (Windows sound sessions) to the privacy list. Some apps (for example
     /// Discord in a call) show up only here, or show here first. An app found in both is marked "in use now".
     /// </summary>
-    public static IReadOnlyList<MicUser> WithActive(IReadOnlyList<MicUser> fromPrivacy, IEnumerable<string> activeProgramNames)
+    /// An app that records from two mics shows the one that is not the Windows mic (that is the one to check).
+    public static IReadOnlyList<MicUser> WithActive(IReadOnlyList<MicUser> fromPrivacy, IEnumerable<Recording> recording)
     {
         var list = fromPrivacy.ToList();
-        foreach (var program in activeProgramNames.Distinct(StringComparer.OrdinalIgnoreCase))
+        foreach (var group in recording.GroupBy(r => NameOf(r.Program)))
         {
-            var (name, help) = NameOf(program);
+            var (name, help) = group.Key;
+            var r = group.OrderBy(x => x.IsWindowsMic).First();
             var i = list.FindIndex(u => u.Name == name);
-            if (i >= 0) list[i] = list[i] with { InUse = true, LastUsed = null };
-            else list.Add(new MicUser(name, true, null, help));
+            if (i >= 0) list[i] = list[i] with { InUse = true, LastUsed = null, Mic = r.MicName, OtherMic = !r.IsWindowsMic };
+            else list.Add(new MicUser(name, true, null, help, r.MicName, !r.IsWindowsMic));
         }
         return list.OrderByDescending(u => u.InUse).ThenByDescending(u => u.LastUsed).ToList();
     }

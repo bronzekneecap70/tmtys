@@ -27,6 +27,21 @@ public static class NewDevices
             .OrderBy(d => d.Flow == Flow.Output ? 0 : 1).ToList();
 
     /// <summary>
+    /// "Something changed my sound": Windows now uses another device for this direction, while the old one is still
+    /// plugged in and the new one was already plugged in before (so it is not an unplug and not a new plug-in).
+    /// That happens when Windows, a game or another app changes the default. Returns (old, new) or null.
+    /// The caller skips changes that this program made itself.
+    /// </summary>
+    public static (AudioDevice Old, AudioDevice New)? ChangedByOther(string? oldDefaultId, IReadOnlySet<string> readyBefore, AudioSnapshot now, Flow flow)
+    {
+        if (oldDefaultId == null) return null;
+        var current = now.Devices.FirstOrDefault(d => d.Flow == flow && d.IsDefault && d.IsReady);
+        if (current == null || current.Id == oldDefaultId || !readyBefore.Contains(current.Id)) return null;
+        var old = now.Devices.FirstOrDefault(d => d.Id == oldDefaultId && d.Flow == flow);
+        return old is { IsReady: true } ? (old, current) : null;
+    }
+
+    /// <summary>
     /// Unplug note: the device Windows used for this direction is gone (not ready), and Windows now uses another one.
     /// Returns the new device, or null when nothing like that happened.
     /// </summary>

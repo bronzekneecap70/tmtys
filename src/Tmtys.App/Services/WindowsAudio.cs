@@ -148,16 +148,19 @@ public sealed class WindowsAudio : IAudioSystem, IMMNotificationClient, IDisposa
     }
 
     /// <summary>
-    /// The program names (file name only, no folder) of the apps that record from any mic now: the sound sessions
-    /// of each ready mic in the Active state. Read only.
+    /// The apps that record from any mic now: the sound sessions of each ready mic in the Active state, with the
+    /// program name (file name only, no folder) and the mic name. Read only. Shown on the page, never logged or sent.
     /// </summary>
-    public IReadOnlyList<string> RecordingApps()
+    public IReadOnlyList<Recording> RecordingApps()
     {
-        var names = new List<string>();
+        var names = new List<Recording>();
+        var windowsMic = DefaultId(DataFlow.Capture, Role.Multimedia);
         try
         {
             foreach (var d in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, NState.Active))
             {
+                var micName = SafeName(d);
+                var isWindowsMic = d.ID == windowsMic;
                 try
                 {
                     var manager = d.AudioSessionManager;
@@ -172,7 +175,7 @@ public sealed class WindowsAudio : IAudioSystem, IMMNotificationClient, IDisposa
                         try
                         {
                             using var p = Process.GetProcessById(pid);
-                            names.Add(p.ProcessName);
+                            names.Add(new Recording(p.ProcessName, micName, isWindowsMic));
                         }
                         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { }
                     }

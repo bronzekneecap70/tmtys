@@ -111,6 +111,13 @@ public partial class MainWindow
                     await Task.Delay(1200);
                     Save(root, Path.Combine(folder, $"7-headphone-{t}-sound-check.png"));
                 }
+                Views.WhoIsListeningView.Preview = new[]
+                {
+                    new Tmtys.Core.Audio.MicUser("Discord", true, null, "Discord", "Webcam Microphone", true),
+                    new Tmtys.Core.Audio.MicUser("OBS Studio", true, null, null, "Headset Microphone", false),
+                    new Tmtys.Core.Audio.MicUser("Microsoft Teams", false, DateTime.UtcNow.AddHours(-3), "Teams"),
+                    new Tmtys.Core.Audio.MicUser("Google Chrome", false, DateTime.UtcNow.AddDays(-2), null),
+                };
                 navButtons[Pages.All.ToList().FindIndex(p => p.Name == "Mic Test")].IsChecked = true;
                 if (PageBody.Content is TabControl mic && mic.Items.Count > 2)
                 {
@@ -125,7 +132,10 @@ public partial class MainWindow
                     new Tmtys.Core.Audio.AudioDevice("b", "Headset Microphone (USB Headset)", Tmtys.Core.Audio.Flow.Input, Tmtys.Core.Audio.DeviceState.Ready,
                         Tmtys.Core.Audio.FormFactor.Headset, false, false, 0.7f, false),
                 };
-                SaveLoose(Views.NewDeviceCard.PreviewContent(devices), Path.Combine(folder, $"6-card-{t}-new-device.png"));
+                SaveLoose(Views.CornerCard.PreviewNewDevice(devices), Path.Combine(folder, $"6-card-{t}-new-device.png"));
+                var speakers = new Tmtys.Core.Audio.AudioDevice("c", "Speakers (Realtek(R) Audio)", Tmtys.Core.Audio.Flow.Output, Tmtys.Core.Audio.DeviceState.Ready,
+                    Tmtys.Core.Audio.FormFactor.Speakers, true, true, 0.5f, false);
+                SaveLoose(Views.CornerCard.PreviewSoundChanged(new[] { (devices[0], speakers) }), Path.Combine(folder, $"6-card-{t}-sound-changed.png"));
                 SaveLoose(MuteSign.PreviewContent("MIC MUTED", "USB Mic", "PopRedBrush"), Path.Combine(folder, $"6-card-{t}-mute-sign.png"));
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)

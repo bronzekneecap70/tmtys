@@ -240,6 +240,20 @@ static class Tests
         Check(NewDevices.MovedAfterUnplug("hs2", Snap(Mic(), Spk(def: true), Spk(id: "hs2", def: false)), Flow.Output) == null, "user picked another device (old one still there): no note");
     }
 
+    public static void SoundChangedByAnotherAppIsFound()
+    {
+        var before = NewDevices.ReadyIds(Snap(Mic(), Spk(), Spk(id: "hs", def: false)));
+        var moved = Snap(Mic(), Spk(def: false), Spk(id: "hs", def: true));
+        var change = NewDevices.ChangedByOther("spk", before, moved, Flow.Output);
+        Check(change is { } c && c.Old.Id == "spk" && c.New.Id == "hs", "Windows or a game moved the sound: old and new device");
+        Check(NewDevices.ChangedByOther("spk", before, Snap(Mic(), Spk()), Flow.Output) == null, "no change: no card");
+        Check(NewDevices.ChangedByOther("spk", NewDevices.ReadyIds(Snap(Mic(), Spk())), moved, Flow.Output) == null, "a new plug-in: the new device card handles it");
+        var unplugged = Snap(Mic(), Spk(def: false) with { State = DeviceState.Unplugged }, Spk(id: "hs", def: true));
+        Check(NewDevices.ChangedByOther("spk", before, unplugged, Flow.Output) == null, "an unplug: the unplug note handles it");
+        Check(NewDevices.ChangedByOther("spk", before, moved, Flow.Input) == null, "the mic did not change");
+        Check(new AppSettings().SoundChangedCard, "on by default");
+    }
+
     public static void MutedMicIsFoundAndFixable()
     {
         var f = Diagnose.Run(Problem.NobodyHearsMe, Snap(Mic(muted: true), Spk()));
@@ -397,12 +411,19 @@ static class Tests
     public static void WhoIsListeningAddsAppsThatRecordNow()
     {
         var before = new[] { new MicUser("Discord", false, new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc), "Discord"), new MicUser("Zoom", false, null, "Zoom") };
-        var merged = MicUsers.WithActive(before, new[] { "Discord", "obs64", "OBS64" });
+        var merged = MicUsers.WithActive(before, new[]
+        {
+            new Recording("Discord", "Webcam Mic", false), new Recording("Discord", "USB Mic", true),
+            new Recording("obs64", "USB Mic", true), new Recording("OBS64", "USB Mic", true),
+        });
         Check(merged.Count == 3, "OBS added once");
         Check(merged[0].InUse && merged[1].InUse, "apps that record now come first");
         Check(merged.Single(u => u.Name == "Discord").InUse, "Discord in a call is in use");
         Check(merged.Single(u => u.Name == "OBS Studio").InUse, "known name for obs64");
         Check(!merged.Single(u => u.Name == "Zoom").InUse, "Zoom stays as before");
+        Check(merged.Single(u => u.Name == "Discord") is { Mic: "Webcam Mic", OtherMic: true }, "Discord on two mics: the other mic is shown");
+        Check(merged.Single(u => u.Name == "OBS Studio") is { Mic: "USB Mic", OtherMic: false }, "OBS on the Windows mic");
+        Check(merged.Single(u => u.Name == "Zoom").Mic == null, "an app that does not record now has no mic");
     }
 
     public static void WhoIsListeningShowsAppNamesOnly()

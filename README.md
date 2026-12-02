@@ -68,7 +68,7 @@ Your mics, speakers and headsets in one list. Two small tags show what Windows d
 
 - **Level and Recording:** a live level bar. Record 5 seconds and hear yourself back. The recording stays in memory only, is never saved to disk, and is deleted after you hear it.
 - **Mic Level Helper:** says if you are too quiet, too loud (your voice clips), or have too much background noise, with the fix.
-- **Who Is Listening:** the apps that use your mic now, and the apps that used it before, with the time. It reads the Windows mic privacy list and the Windows sound sessions, and it changes nothing. Step-by-step help shows how to pick your mic inside Discord, Teams, Zoom and Steam.
+- **Who Is Listening:** the apps that use your mic now, and the apps that used it before, with the time. For each app that uses a mic now, it shows which mic, and an **OTHER MIC** tag when that is not the mic Windows uses. It reads the Windows mic privacy list and the Windows sound sessions, and it changes nothing. Step-by-step help shows how to pick your mic inside Discord, Teams, Zoom and Steam.
 
 <div align="center">
 <img src="docs/screenshots/who-is-listening.png" width="720" alt="Who Is Listening">
@@ -107,7 +107,7 @@ Three saved sound setups: **Gaming**, **Meeting** and **Music**. Give each one y
 
 **Tray icon.** The X button hides the window in the tray, so the mute key keeps working. **Left-click** the icon to open the window. **Right-click** it to mute, pick a mic, pick a speaker or headset, use a setup, or quit. A red dot on the icon shows a muted mic. The **power button** next to the gear closes the program fully. You can also let the X button close the program.
 
-**New device card.** Plug in a new headset, and a small card asks **Use it** or **Not now**. Unplug the device in use, and a short note says what Windows uses now. Change this in **Settings > New Device Notifications**.
+**New device card.** Plug in a new headset, and a small card asks **Use it** or **Not now**. Unplug the device in use, and a short note says what Windows uses now. If Windows, a game or another app moves your sound or your mic to another device, a card asks **Put it back** or **Keep it**. Change both in **Settings > New Device Notifications**.
 
 **Start with Windows.** Off by default. Turn it on in **Settings > Mute Key and Tray**. It puts a shortcut in your own Startup folder (no admin), and the program starts in the tray.
 

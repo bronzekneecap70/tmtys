@@ -25,6 +25,9 @@ public static class Shell
     public static event Action? UndoChanged;
 
     public static Action<string>? Say { get; set; }
+
+    /// <summary>The time of the newest change this program made (fix, Fix all, undo), so the device watch does not report it as "changed by another app".</summary>
+    public static DateTime LastOwnChange { get; private set; } = DateTime.MinValue;
     public static Window? Owner { get; set; }
 
     public static void Start()
@@ -116,6 +119,7 @@ public static class Shell
         if (Fixes == null) return;
         try
         {
+            LastOwnChange = DateTime.UtcNow;
             var done = Fixes.Apply(fix);
             Services.Log.Info("Fix: " + fix.GetType().Name);
             RaiseChanged();
@@ -145,6 +149,7 @@ public static class Shell
         if (Fixes == null) return;
         var done = new List<string>();
         var failed = new List<string>();
+        LastOwnChange = DateTime.UtcNow;
         foreach (var fix in fixes.Where(f => f is not Fix.OpenPage).Distinct())
         {
             try
@@ -179,6 +184,7 @@ public static class Shell
         if (Fixes == null) return;
         try
         {
+            LastOwnChange = DateTime.UtcNow;
             var undone = Fixes.UndoLast();
             Services.Log.Info("Undo");
             RaiseChanged();

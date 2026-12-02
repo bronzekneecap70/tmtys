@@ -31,13 +31,16 @@ public sealed class WhoIsListeningView : StackPanel
     }
 
     private const int ShortList = 6;
+
+    /// <summary>Layout screenshots only: a sample list instead of the real one.</summary>
+    public static IReadOnlyList<MicUser>? Preview { get; set; }
     private bool _showAll;
 
     private void Build(bool force)
     {
-        var users = MicUsersReader.Read();
+        var users = Preview ?? MicUsersReader.Read();
         var now = DateTime.Now;
-        var key = string.Join("|", users.Select(u => u.Name + MicUsers.When(u, now))) + _openHelp + _showAll;
+        var key = string.Join("|", users.Select(u => u.Name + MicUsers.When(u, now) + u.Mic)) + _openHelp + _showAll;
         if (!force && key == _shown) return; // nothing changed: keep the page still
         _shown = key;
         if (force) Log.Info($"Who Is Listening: {users.Count} apps, {users.Count(u => u.InUse)} in use");
@@ -57,7 +60,13 @@ public sealed class WhoIsListeningView : StackPanel
         {
             var row = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
             row.Children.Add(Ui.Tag("LISTENING NOW", "PopRedBrush", "This app has the mic open now."));
-            row.Children.Add(Ui.Text(user.Name, 15, bold: true, margin: new Thickness(4, 1, 0, 0)));
+            row.Children.Add(Ui.Text(user.Name, 15, bold: true, margin: new Thickness(4, 1, 10, 0)));
+            if (user.Mic != null)
+                row.Children.Add(Ui.Text("uses: " + user.Mic, 13, muted: true, margin: new Thickness(0, 3, 8, 0)));
+            if (user.OtherMic)
+                row.Children.Add(Ui.Tag("OTHER MIC", "PopYellowBrush",
+                    $"{user.Name} records from a different mic than the one Windows uses. If people cannot hear you, pick your mic inside {user.Name}" +
+                    (user.HelpKey != null ? " (the steps are below)." : ".")));
             nowBody.Children.Add(row);
         }
         Children.Add(nowCard);

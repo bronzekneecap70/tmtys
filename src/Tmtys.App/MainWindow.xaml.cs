@@ -481,10 +481,11 @@ public partial class MainWindow : Window
 
         var forgot = Ui.Text("", 13, muted: true);
         var panel = new StackPanel();
-        panel.Children.Add(Ui.Card(Ui.Heading("New device card"),
-            Ui.Short("A new mic or headset? I ask if Windows should use it.", "A small card in the bottom-right corner: \"Use it\" or \"Not now\". Only when Windows does not use the device. It shows also when my window is in the tray, and it does not take the focus from your game. \"Use it\" has an Undo."),
+        panel.Children.Add(Ui.Card(Ui.Heading("Corner cards"),
+            Ui.Short("Small cards in the corner when your devices change.", "A new mic or headset: \"Use it\" or \"Not now\" (only when Windows does not use it). Sound moved by another app: \"Put it back\" or \"Keep it\". The cards show also when my window is in the tray, and they do not take the focus from your game. Every change from a card has an Undo."),
             Switch("Ask when I plug in a device", App.Settings.NewDeviceCard, "Off: no card. Nothing else changes.", v => App.Settings.NewDeviceCard = v, 4),
-            Switch("Show a note when I unplug a device", App.Settings.UnplugNote, "When the device in use is unplugged, Windows picks another one by itself. A short note in the corner tells you which one.", v => App.Settings.UnplugNote = v)));
+            Switch("Show a note when I unplug a device", App.Settings.UnplugNote, "When the device in use is unplugged, Windows picks another one by itself. A short note in the corner tells you which one.", v => App.Settings.UnplugNote = v),
+            Switch("Tell me when something changes my sound", App.Settings.SoundChangedCard, "When Windows, a game or another app moves your sound or your mic to another device, a card asks \"Put it back\" or \"Keep it\". Changes you make in this program do not count.", v => App.Settings.SoundChangedCard = v)));
         panel.Children.Add(Ui.Card(Ui.Heading("When to ask"), when));
         panel.Children.Add(Ui.Card(Ui.Heading("Close the card by itself"), close));
         panel.Children.Add(Ui.Card(Ui.Heading("Ask again"),

@@ -1,5 +1,10 @@
 # Change log
 
+## 1.1.0
+
+- Who Is Listening shows the mic each app uses now. An **OTHER MIC** tag shows when an app does not use the mic that Windows uses.
+- New corner card: when Windows, a game or another app moves your sound or your mic to another device, Earl asks **Put it back** or **Keep it**. Turn it off in Settings > New Device Notifications.
+
 ## 1.0.1
 
 - New program icon: Earl on a dark tile with a mustard edge, like the rest of the Pixel Posse.

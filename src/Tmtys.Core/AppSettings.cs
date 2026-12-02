@@ -62,6 +62,9 @@ public sealed class AppSettings
     /// <summary>A short note when the device in use is unplugged and Windows moves to another one.</summary>
     public bool UnplugNote { get; set; } = true;
 
+    /// <summary>A card when Windows or another app changes the speaker or mic in use, with "Put it back". On by default.</summary>
+    public bool SoundChangedCard { get; set; } = true;
+
     /// <summary>Seconds until the card closes by itself. 0 = it stays until a click.</summary>
     public int NewDeviceSeconds { get; set; } = 20;
 

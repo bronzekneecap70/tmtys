@@ -34,7 +34,7 @@ public static class MicUsersReader
             Log.Warn("Who Is Listening: " + ex.GetType().Name);
         }
         // Also the apps that record from a mic at this moment (some show up only there, for example in a call).
-        var recording = Tmtys.App.Views.Shell.Audio?.RecordingApps() ?? Array.Empty<string>();
+        var recording = Tmtys.App.Views.Shell.Audio?.RecordingApps() ?? Array.Empty<Recording>();
         return MicUsers.WithActive(MicUsers.From(entries), recording);
 
         void Add(RegistryKey parent, string name)
