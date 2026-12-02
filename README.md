@@ -17,6 +17,10 @@
 
 </div>
 
+> [!WARNING]
+> **This is a very early version.** Not every feature is fully tested yet. Please use it at your own risk and be careful.
+> The Undo button is there to help, but do not count on it to put every change back.
+
 ---
 
 ## 👽 What is this?
@@ -31,7 +35,7 @@ Your guide is **Earl E. Adopter**, a totally normal human with a slouchy beanie,
 <img src="assets/mascot/earl-full.png" width="160" alt="Earl E. Adopter, full body: green skin, mustard beanie, red flannel, vintage mic and a latte">
 </div>
 
-> **Take Me To Your Speaker changes nothing unless you click.** It checks and tells. Small fixes (pick the right device, unmute, set a volume, turn a device off or on) happen only after you click a button, and the blue **Undo** button puts every change back. It never installs drivers, never adds sound effects, never needs admin rights, and never changes the settings of other programs.
+> **Take Me To Your Speaker changes nothing unless you click.** It checks and tells. Small fixes (pick the right device, unmute, set a volume, turn a device off or on) happen only after you click a button, and the blue **Undo** button tries to put each change back. It never installs drivers, never adds sound effects, never needs admin rights, and never changes the settings of other programs.
 
 ---
 
