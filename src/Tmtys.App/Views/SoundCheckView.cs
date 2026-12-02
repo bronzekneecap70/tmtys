@@ -148,13 +148,14 @@ public sealed class SoundCheckView : StackPanel
 
     private async Task PlayAfterAsync(Task before, Func<int, int, float[]> make)
     {
-        await before;
+        try { await before; }
+        catch (Exception ex) when (ex is not OutOfMemoryException) { /* the sound before had its own error: play this one anyway */ }
         if (Shell.OpenTestSpeaker() is not { } speaker) return;
         try { await SoundPlayer.MadeAsync(speaker, make); }
         catch (Exception ex) when (AudioErrors.Is(ex))
         {
             Log.Warn("Sound Check: " + ex.Message);
-            MessageDialog.Show(Window.GetWindow(this)!, "No sound", "Windows did not let me play the test sound. Check that your speakers or headphones are plugged in.");
+            if (Window.GetWindow(this) is { } owner) MessageDialog.Show(owner, "No sound", "Windows did not let me play the test sound. Check that your speakers or headphones are plugged in.");
         }
         finally { speaker.Dispose(); }
     }

@@ -63,6 +63,7 @@ public sealed class Tray : IDisposable
     private void Fill()
     {
         Theme();
+        foreach (var old in _menu.Items.Cast<Forms.ToolStripItem>().ToList()) old.Dispose();
         _menu.Items.Clear();
         var muted = MuteKey.IsMuted();
         var mute = Item(muted == true ? "Unmute the mic" : "Mute the mic", MuteKey.Toggle);
@@ -79,7 +80,8 @@ public sealed class Tray : IDisposable
             _menu.Items.Add(new Forms.ToolStripSeparator());
         }
         _menu.Items.Add(Item("Open Take Me To Your Speaker", Open));
-        _menu.Items.Add(Item("Quit", _quit));
+        // Quit after the menu has closed: the menu is disposed on the way out.
+        _menu.Items.Add(Item("Quit", () => _window.Dispatcher.BeginInvoke(_quit)));
     }
 
     private Forms.ToolStripMenuItem Devices(string header, IEnumerable<AudioDevice> devices, Flow flow)
@@ -114,7 +116,7 @@ public sealed class Tray : IDisposable
 
     private Forms.ToolStripMenuItem Sub(string header)
     {
-        var item = new Forms.ToolStripMenuItem(header);
+        var item = new Forms.ToolStripMenuItem(header.Replace("&", "&&"));
         if (item.DropDown is Forms.ToolStripDropDownMenu drop) { drop.ShowImageMargin = false; drop.ShowCheckMargin = true; }
         item.DropDown.Renderer = _menu.Renderer;
         return item;
@@ -122,7 +124,8 @@ public sealed class Tray : IDisposable
 
     private static Forms.ToolStripMenuItem Item(string header, Action click)
     {
-        var item = new Forms.ToolStripMenuItem(header);
+        // "&" marks a shortcut letter in a Windows menu: "&&" shows a real "&" (for example in "Bang & Olufsen").
+        var item = new Forms.ToolStripMenuItem(header.Replace("&", "&&"));
         item.Click += (_, _) => click();
         return item;
     }
@@ -135,10 +138,12 @@ public sealed class Tray : IDisposable
         _menu.Renderer = new MenuRenderer(colors);
         _menu.BackColor = colors.Back;
         _menu.ForeColor = colors.Text;
-        _menu.Font = new Font("Segoe UI", 9.5f);
+        _menu.Font = MenuFont;
 
         static System.Drawing.Color C(int rgb) => System.Drawing.Color.FromArgb((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
     }
+
+    private static readonly Font MenuFont = new("Segoe UI", 9.5f);
 
     private sealed record MenuColors(System.Drawing.Color Back, System.Drawing.Color Hover, System.Drawing.Color Line, System.Drawing.Color Text);
 

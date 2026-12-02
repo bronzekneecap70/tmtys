@@ -22,6 +22,7 @@ public sealed class QuickCheckView : StackPanel
     private IReadOnlyList<Finding>? _last;
     private Finding? _voiceOk;
     private Finding? _hearing;
+    private TaskCompletionSource<bool>? _answer;
     private float _peak;
     private bool _busy;
 
@@ -29,7 +30,7 @@ public sealed class QuickCheckView : StackPanel
     {
         _ui.Tick += (_, _) => { _bar.Set(_peak); _peak *= 0.6f; };
         Loaded += (_, _) => { Shell.AudioChanged += OnAudioChanged; Show(); };
-        Unloaded += (_, _) => { Shell.AudioChanged -= OnAudioChanged; _ui.Stop(); };
+        Unloaded += (_, _) => { Shell.AudioChanged -= OnAudioChanged; _ui.Stop(); _answer?.TrySetCanceled(); };
     }
 
     /// <summary>After a fix (or a device change) the list runs again, without listening again.</summary>
@@ -143,7 +144,8 @@ public sealed class QuickCheckView : StackPanel
             var lines = ready ? EarlQuotes.QuickReady : EarlQuotes.QuickNotReady;
             Shell.Say?.Invoke(lines[_random.Next(lines.Count)]);
         }
-        finally { _busy = false; }
+        catch (TaskCanceledException) { Log.Info("Quick Check: page left during the sound test"); }
+        finally { _busy = false; _answer = null; }
     }
 
     /// <summary>
@@ -154,7 +156,7 @@ public sealed class QuickCheckView : StackPanel
     {
         if (_bar.Parent is Panel old) old.Children.Remove(_bar);
         Children.Clear();
-        var answer = new TaskCompletionSource<bool>();
+        var answer = _answer = new TaskCompletionSource<bool>();
         var status = Ui.Text("Listen... a short sound plays now.", 15, bold: true, margin: new Thickness(0, 0, 0, 4));
         var buttons = Ui.Row();
         Children.Add(Ui.Card(Ui.Heading("Do you hear me?"), status, Ui.Text($"Plays on: {output.Name}", 13, muted: true), buttons));

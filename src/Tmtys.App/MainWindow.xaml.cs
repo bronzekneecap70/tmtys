@@ -46,6 +46,7 @@ public partial class MainWindow : Window
             _tray?.Dispose();
             _tray = null;
             Shell.Stop();
+            App.CloseOpenSignal();
             Log.Info("Close");
             // Safety net: if Windows sound or a device driver hangs on the way out, end the process after 5 s anyway.
             new Thread(() => { Thread.Sleep(5000); Environment.Exit(0); }) { IsBackground = true, Name = "Exit guard" }.Start();

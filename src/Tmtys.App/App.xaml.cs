@@ -40,8 +40,12 @@ public partial class App : Application
                 Shutdown();
                 return;
             }
-            new Thread(() => { while (_openSignal.WaitOne()) Dispatcher.BeginInvoke(() => (MainWindow as Tmtys.App.MainWindow)?.ShowFromTray()); })
-                { IsBackground = true, Name = "Open signal" }.Start();
+            var signal = _openSignal;
+            new Thread(() =>
+            {
+                try { while (signal.WaitOne()) Dispatcher.BeginInvoke(() => (MainWindow as Tmtys.App.MainWindow)?.ShowFromTray()); }
+                catch (ObjectDisposedException) { /* the program is closing */ }
+            }) { IsBackground = true, Name = "Open signal" }.Start();
         }
         Services.Log.Info($"Start: Take Me To Your Speaker {Tmtys.App.MainWindow.VersionString}, Windows {Environment.OSVersion.Version}, theme {Settings.EffectiveTheme}");
         // Every window and dialog gets the title bar in the theme colors when it opens.
@@ -63,6 +67,9 @@ public partial class App : Application
                     "I caught an error, and the program stays open. If it happens again, click \"Report a bug\". " +
                     "The error text is already in the report, and you can read it before you send.");
         };
+        // The tray menu is a Windows Forms menu: an error in one of its clicks goes to the same safe mode.
+        System.Windows.Forms.Application.SetUnhandledExceptionMode(System.Windows.Forms.UnhandledExceptionMode.CatchException);
+        System.Windows.Forms.Application.ThreadException += (_, args) => Remember(args.Exception);
         TaskScheduler.UnobservedTaskException += (_, args) => { args.SetObserved(); Remember(args.Exception); };
         base.OnStartup(e);
         // "Start with Windows" starts the program hidden in the tray: the window exists (mute key, tray icon) but is not shown.
@@ -76,11 +83,18 @@ public partial class App : Application
         }
     }
 
+    /// <summary>Frees the "open the window" signal, so a new start right after Quit is a normal first start.</summary>
+    public static void CloseOpenSignal()
+    {
+        _openSignal?.Dispose();
+        _openSignal = null;
+    }
+
     public static void Remember(Exception ex)
     {
         var inner = ex is AggregateException { InnerException: { } i } ? i : ex;
         var frames = (inner.StackTrace ?? "").Split('\n').Take(6).Select(l => l.Trim());
-        LastError = $"{inner.GetType().Name}: {inner.Message}\n" + string.Join("\n", frames);
+        LastError = Services.Log.Clean($"{inner.GetType().Name}: {inner.Message}\n" + string.Join("\n", frames));
         Services.Log.Error("Program error", inner);
     }
 
