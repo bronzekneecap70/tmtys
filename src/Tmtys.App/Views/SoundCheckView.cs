@@ -22,9 +22,9 @@ public sealed class SoundCheckView : StackPanel
 
     private readonly Dictionary<Band, Heard> _answers = new();
     private readonly List<(Side Played, Side Answer)> _balance = new();
-    private readonly Random _random = new();
     private Side[] _rounds = Array.Empty<Side>();
-    private bool _playing;
+    private Task _queue = Task.CompletedTask;
+    private bool _tonePlaying;
 
     public SoundCheckView()
     {
@@ -35,7 +35,8 @@ public sealed class SoundCheckView : StackPanel
     {
         Children.Clear();
         if (Shell.Audio is null) { Children.Add(Shell.NoAudioCard()); return; }
-        var output = Shell.Read().DefaultOutput;
+        var snap = Shell.Read(fresh: true);
+        var output = Shell.TestOutput(snap);
         if (output == null)
         {
             Children.Add(Ui.Card(Ui.Heading("No headphones or speakers found"), Ui.Text("Plug them in. Then go to Fix My Problem > I Hear Nothing.", muted: true)));
@@ -44,7 +45,8 @@ public sealed class SoundCheckView : StackPanel
 
         var level = Ui.Text($"Test volume: {App.Settings.TestVolume}%", 13, muted: true, margin: new Thickness(0, 8, 12, 0));
         Children.Add(Ui.Card(Ui.Heading("Turn your volume down first"),
-            Ui.Short("The tones start quiet. Make them louder only if you need to.", "Louder and Quieter change only the test sounds of this program (the same test volume as 6 Places). The Windows volume does not change. Plays on: " + output.Name),
+            Ui.Short("The tones start quiet. Make them louder only if you need to.", "Louder and Quieter change only the test sounds of this program (the same test volume as 6 Places). The Windows volume does not change."),
+            Shell.OutputPicker(snap, Build),
             Ui.Row(level,
                 Ui.Button("Quieter", (_, _) => { SetVolume(-10); level.Text = $"Test volume: {App.Settings.TestVolume}%"; }, tooltip: "10% quieter."),
                 Ui.Button("Louder", (_, _) => { SetVolume(10); level.Text = $"Test volume: {App.Settings.TestVolume}%"; }, tooltip: "10% louder."))));
@@ -66,12 +68,12 @@ public sealed class SoundCheckView : StackPanel
         Children.Add(tones);
 
         var balance = Ui.Card(Ui.Heading("Balance"),
-            Ui.Text(_rounds.Length == 0 ? "A sound plays at the left, in the center or at the right, 3 times. Click where you hear it."
+            Ui.Text(_rounds.Length == 0 ? $"A sound plays at the left, in the center or at the right, {SoundCheck.BalanceCount} times, in a new order each time. Click where you hear it."
                 : _balance.Count < _rounds.Length ? $"Sound {_balance.Count + 1} of {_rounds.Length}: where did you hear it?" : "Done.", 13, muted: true));
         if (_rounds.Length == 0 || _balance.Count == _rounds.Length)
             ((StackPanel)balance.Child).Children.Add(Ui.Row(Ui.Button(_rounds.Length == 0 ? "Start" : "Again", async (_, _) =>
             {
-                _rounds = SoundCheck.BalanceRounds(_random);
+                _rounds = SoundCheck.BalanceRounds(Random.Shared);
                 _balance.Clear();
                 Build();
                 await PlayBalanceAsync();
@@ -118,8 +120,16 @@ public sealed class SoundCheckView : StackPanel
     /// <summary>The tones are half the level of the other test sounds: a steady sine sounds louder than a chime.</summary>
     private static float Amplitude => AppSettings.TestAmplitude(App.Settings.TestVolume) * 0.5f;
 
-    private Task PlayToneAsync(Band band) => PlayAsync((rate, channels) => SoundCheck.Tone(rate, channels, SoundCheck.Hz[band], 1.5, Amplitude));
+    /// <summary>A second click on Play while the same tone plays is ignored (no pile of tones).</summary>
+    private async Task PlayToneAsync(Band band)
+    {
+        if (_tonePlaying) return;
+        _tonePlaying = true;
+        try { await PlayAsync((rate, channels) => SoundCheck.Tone(rate, channels, SoundCheck.Hz[band], 1.5, Amplitude)); }
+        finally { _tonePlaying = false; }
+    }
 
+    /// <summary>The balance sound of the current round. Fast answers never skip a sound: each one waits its turn.</summary>
     private Task PlayBalanceAsync()
     {
         if (_balance.Count >= _rounds.Length) return Task.CompletedTask;
@@ -127,20 +137,25 @@ public sealed class SoundCheckView : StackPanel
         return PlayAsync((rate, channels) => SoundCheck.Tone(rate, channels, 700, 0.8, Amplitude * 1.4f, SoundCheck.Pan(side)));
     }
 
-    private async Task PlayAsync(Func<int, int, float[]> make)
+    /// <summary>Plays after the sound before it ends (a queue), so two sounds never overlap and none is lost.</summary>
+    private Task PlayAsync(Func<int, int, float[]> make)
     {
-        if (_playing || Shell.Audio?.DefaultDevice(Flow.Output) is not { } speaker) return;
-        _playing = true;
+        var before = _queue;
+        var next = PlayAfterAsync(before, make);
+        _queue = next;
+        return next;
+    }
+
+    private async Task PlayAfterAsync(Task before, Func<int, int, float[]> make)
+    {
+        await before;
+        if (Shell.OpenTestSpeaker() is not { } speaker) return;
         try { await SoundPlayer.MadeAsync(speaker, make); }
         catch (Exception ex) when (AudioErrors.Is(ex))
         {
             Log.Warn("Sound Check: " + ex.Message);
             MessageDialog.Show(Window.GetWindow(this)!, "No sound", "Windows did not let me play the test sound. Check that your speakers or headphones are plugged in.");
         }
-        finally
-        {
-            speaker.Dispose();
-            _playing = false;
-        }
+        finally { speaker.Dispose(); }
     }
 }

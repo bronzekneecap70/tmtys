@@ -147,6 +147,44 @@ public sealed class WindowsAudio : IAudioSystem, IMMNotificationClient, IDisposa
         return apps;
     }
 
+    /// <summary>
+    /// The program names (file name only, no folder) of the apps that record from any mic now: the sound sessions
+    /// of each ready mic in the Active state. Read only.
+    /// </summary>
+    public IReadOnlyList<string> RecordingApps()
+    {
+        var names = new List<string>();
+        try
+        {
+            foreach (var d in _enumerator.EnumerateAudioEndPoints(DataFlow.Capture, NState.Active))
+            {
+                try
+                {
+                    var manager = d.AudioSessionManager;
+                    manager.RefreshSessions();
+                    var sessions = manager.Sessions;
+                    for (var i = 0; i < sessions.Count; i++)
+                    {
+                        var s = sessions[i];
+                        if (s.State != AudioSessionState.AudioSessionStateActive || s.IsSystemSoundsSession) continue;
+                        var pid = (int)s.GetProcessID;
+                        if (pid == 0 || pid == Environment.ProcessId) continue;
+                        try
+                        {
+                            using var p = Process.GetProcessById(pid);
+                            names.Add(p.ProcessName);
+                        }
+                        catch (Exception ex) when (ex is ArgumentException or InvalidOperationException) { }
+                    }
+                }
+                catch (COMException) { }
+                finally { d.Dispose(); }
+            }
+        }
+        catch (COMException) { }
+        return names;
+    }
+
     /// <summary>The app's own description (for example "Discord"), else its program name. Read on this PC only.</summary>
     private static string AppName(int pid, string? sessionName)
     {
@@ -188,15 +226,47 @@ public sealed class WindowsAudio : IAudioSystem, IMMNotificationClient, IDisposa
 
     // ---------- Change (only after the user clicks; FixRunner keeps the undo) ----------
 
+    /// <summary>
+    /// Makes the device the Windows default for each role, then reads the defaults back. A role that Windows did not
+    /// take is tried one more time; if it still does not take, the change is reported as not done (never a silent half change).
+    /// </summary>
     public void SetDefault(string deviceId, IReadOnlyCollection<DeviceRole> roles)
     {
-        var policy = (IPolicyConfig)new PolicyConfigClient();
+        var flow = FlowOf(deviceId);
+        var missing = roles.ToList();
+        for (var attempt = 0; attempt < 2 && missing.Count > 0; attempt++)
+        {
+            var policy = (IPolicyConfig)new PolicyConfigClient();
+            try
+            {
+                foreach (var role in missing)
+                    Marshal.ThrowExceptionForHR(policy.SetDefaultEndpoint(deviceId, ToRole(role)));
+            }
+            finally { Marshal.ReleaseComObject(policy); }
+            if (flow == null) return; // unknown device direction: nothing to read back
+            for (var wait = 0; wait < 10; wait++)
+            {
+                missing = missing.Where(r => DefaultId(ToDataFlow(flow.Value), ToRole(r)) != deviceId).ToList();
+                if (missing.Count == 0) break;
+                Thread.Sleep(50);
+            }
+            if (missing.Count > 0) Log.Warn("Default device: Windows did not take " + string.Join(", ", missing) + (attempt == 0 ? ", trying again" : ""));
+        }
+        if (missing.Count > 0)
+            throw new InvalidOperationException("Windows kept the old device for " + string.Join(" and ", missing.Select(RoleText)) + ".");
+        Log.Info("Default device set: " + string.Join(", ", roles.Select(RoleText)));
+
+        static string RoleText(DeviceRole r) => r switch { DeviceRole.Console => "system sounds", DeviceRole.Multimedia => "games and music", _ => "chat" };
+    }
+
+    private CoreFlow? FlowOf(string deviceId)
+    {
         try
         {
-            foreach (var role in roles)
-                Marshal.ThrowExceptionForHR(policy.SetDefaultEndpoint(deviceId, ToRole(role)));
+            using var d = _enumerator.GetDevice(deviceId);
+            return d.DataFlow == DataFlow.Capture ? CoreFlow.Input : CoreFlow.Output;
         }
-        finally { Marshal.ReleaseComObject(policy); }
+        catch (Exception ex) when (ex is COMException or InvalidCastException) { return null; }
     }
 
     /// <summary>Enable / Disable, the same call the Windows sound window uses. No admin needed.</summary>
@@ -219,6 +289,17 @@ public sealed class WindowsAudio : IAudioSystem, IMMNotificationClient, IDisposa
         d.AudioEndpointVolume.Mute = muted;
     }
 
+    /// <summary>The mute state of one device, read from Windows now (no saved copy). Null when Windows does not tell.</summary>
+    public bool? GetMuted(string deviceId)
+    {
+        try
+        {
+            using var d = _enumerator.GetDevice(deviceId);
+            return d.AudioEndpointVolume.Mute;
+        }
+        catch (Exception ex) when (ex is COMException or InvalidCastException) { return null; }
+    }
+
     public void SetAppVolume(int processId, float volume) => ForApp(processId, s => s.SimpleAudioVolume.Volume = Math.Clamp(volume, 0f, 1f));
 
     public void SetAppMuted(int processId, bool muted) => ForApp(processId, s => s.SimpleAudioVolume.Mute = muted);
@@ -231,6 +312,19 @@ public sealed class WindowsAudio : IAudioSystem, IMMNotificationClient, IDisposa
         var sessions = manager.Sessions;
         for (var i = 0; i < sessions.Count; i++)
             if ((int)sessions[i].GetProcessID == processId) change(sessions[i]);
+    }
+
+    /// <summary>One device by its id when it is ready to play or record, or null.</summary>
+    public MMDevice? ReadyDevice(string deviceId)
+    {
+        try
+        {
+            var d = _enumerator.GetDevice(deviceId);
+            if (d.State == NState.Active) return d;
+            d.Dispose();
+        }
+        catch (COMException) { }
+        return null;
     }
 
     /// <summary>The device Windows uses now for normal sound (for the mic test and speaker test), or null.</summary>

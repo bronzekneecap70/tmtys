@@ -38,8 +38,26 @@ public static class SoundCheck
 
     public static double Pan(Side side) => side switch { Side.Left => -1, Side.Right => 1, _ => 0 };
 
-    /// <summary>Three balance rounds in a random order that uses every side once.</summary>
-    public static Side[] BalanceRounds(Random random) => new[] { Side.Left, Side.Center, Side.Right }.OrderBy(_ => random.Next()).ToArray();
+    public const int BalanceCount = 5;
+
+    /// <summary>
+    /// Five balance rounds in a new random order each time: every side comes at least once, and the same side
+    /// never comes twice in a row. So the user cannot guess the next one.
+    /// </summary>
+    public static Side[] BalanceRounds(Random random)
+    {
+        var sides = new[] { Side.Left, Side.Center, Side.Right };
+        while (true)
+        {
+            var rounds = new Side[BalanceCount];
+            for (var i = 0; i < rounds.Length; i++)
+            {
+                var options = i == 0 ? sides : sides.Where(s => s != rounds[i - 1]).ToArray();
+                rounds[i] = options[random.Next(options.Length)];
+            }
+            if (rounds.Distinct().Count() == sides.Length) return rounds;
+        }
+    }
 
     /// <summary>The result lines. Missing answers (not tested yet) give no line.</summary>
     public static IReadOnlyList<SoundCheckLine> Judge(IReadOnlyDictionary<Band, Heard> tones, IReadOnlyList<(Side Played, Side Answer)> balance)

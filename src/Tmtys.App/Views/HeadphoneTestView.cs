@@ -31,7 +31,8 @@ public sealed class HeadphoneTestView : StackPanel
             if (e.Parent is Panel old) old.Children.Remove(e);
         Children.Clear();
         if (Shell.Audio is null) { Children.Add(Shell.NoAudioCard()); return; }
-        var output = Shell.Read().DefaultOutput;
+        var snap = Shell.Read(fresh: true);
+        var output = Shell.TestOutput(snap);
         if (output == null)
         {
             Children.Add(Ui.Card(Ui.Heading("No headphones or speakers found"), Ui.Text("Plug them in. Then go to Fix My Problem > I Hear Nothing.", muted: true)));
@@ -44,13 +45,13 @@ public sealed class HeadphoneTestView : StackPanel
         var mode = _spatial
             ? Ui.Tag("SPATIAL SOUND", "PopGreenBrush", "Windows spatial sound (for example Windows Sonic for Headphones or Dolby Atmos) is on. Windows makes the 6 places itself, so they are real.")
             : Ui.Tag("STEREO ESTIMATE", "PopYellowBrush", "Spatial sound is off. Left and right are exact. In front, behind, above and below are an estimate: many people hear them on normal stereo, but not all.");
-        var header = Ui.Row(Ui.Text("Plays on: " + output.Name, 13, muted: true, margin: new Thickness(0, 0, 8, 0)), mode);
+        var picker = Shell.OutputPicker(snap, Build);
 
         _status.Text = "Put on your headphones. You hear a short sound from 6 places. Tell me if each one sounds right.";
         ShowStartButtons();
 
         Children.Add(VolumeCard(output));
-        var card = Ui.Card(Ui.Heading("Where do you hear it?"), header, _status, _buttons);
+        var card = Ui.Card(Ui.Heading("Where do you hear it?"), picker, Ui.Row(mode), _status, _buttons);
         Children.Add(card);
 
         var single = new WrapPanel();
@@ -130,7 +131,7 @@ public sealed class HeadphoneTestView : StackPanel
                     _spatial = false;
                 }
             }
-            if (Shell.Audio?.DefaultDevice(Flow.Output) is not { } speaker) { _status.Text = "I find no headphones or speakers."; return false; }
+            if (Shell.OpenTestSpeaker() is not { } speaker) { _status.Text = "I find no headphones or speakers."; return false; }
             try { await SoundPlayer.DirectionAsync(speaker, direction, Amplitude); return true; }
             finally { speaker.Dispose(); }
         }

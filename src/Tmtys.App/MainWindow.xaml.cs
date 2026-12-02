@@ -37,7 +37,20 @@ public partial class MainWindow : Window
         Closing += OnClosing;
         // Windows sign-out or shut-down: close for real (hiding in the tray would block Windows).
         Application.Current.SessionEnding += (_, _) => _quitting = true;
-        Closed += (_, _) => { NewDeviceWatch.Stop(); MuteKey.Stop(); _tray?.Dispose(); Shell.Stop(); Log.Info("Close"); };
+        // Closing the main window ends the program. Other windows (the mute sign, the new device card) and the tray icon
+        // must not keep it alive: an explicit Shutdown ends the process, and the next start works at once.
+        Closed += (_, _) =>
+        {
+            NewDeviceWatch.Stop();
+            MuteKey.Stop();
+            _tray?.Dispose();
+            _tray = null;
+            Shell.Stop();
+            Log.Info("Close");
+            // Safety net: if Windows sound or a device driver hangs on the way out, end the process after 5 s anyway.
+            new Thread(() => { Thread.Sleep(5000); Environment.Exit(0); }) { IsBackground = true, Name = "Exit guard" }.Start();
+            Application.Current.Shutdown();
+        };
         Shell.Start();
         UpdateUndo();
         BuildNav();
@@ -92,6 +105,7 @@ public partial class MainWindow : Window
     {
         Log.Info("Quit");
         _quitting = true;
+        foreach (var w in Application.Current.Windows.OfType<Window>().Where(w => w != this).ToList()) w.Close();
         Close();
     }
 

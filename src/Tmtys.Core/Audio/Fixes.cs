@@ -72,10 +72,18 @@ public sealed class FixRunner
     {
         var roles = f.ChatOnly ? new[] { DeviceRole.Communications } : AllRoles;
         var old = roles.ToDictionary(r => r, r => _audio.GetDefaultId(f.Flow, r));
-        _audio.SetDefault(f.DeviceId, roles);
+        try { _audio.SetDefault(f.DeviceId, roles); }
+        catch
+        {
+            // Never leave a half change without Undo: put back the roles that did change, then report the error.
+            foreach (var (role, id) in old)
+                if (id != null && id != f.DeviceId && _audio.GetDefaultId(f.Flow, role) == f.DeviceId)
+                    try { _audio.SetDefault(id, new[] { role }); } catch { /* the error below is the one to show */ }
+            throw;
+        }
         var kind = f.Flow == Flow.Input ? "mic" : "speaker or headset";
         return new UndoEntry(
-            f.ChatOnly ? $"Chat apps now use \"{f.DeviceName}\"." : $"Windows now uses \"{f.DeviceName}\" as your {kind}.",
+            f.ChatOnly ? $"Chat apps now use \"{f.DeviceName}\"." : $"Windows now uses \"{f.DeviceName}\" as your {kind}, for all sound and chat. Apps with their own device setting keep their own choice.",
             $"Windows uses your old {kind} again.",
             () =>
             {

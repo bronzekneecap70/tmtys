@@ -38,11 +38,11 @@ He is definitely not an alien. That third eye is a fashion choice. The UFO under
 |---|---|
 | ✅ **Quick Check** | One click before a game or a call. It listens to your mic level for 3 seconds (nothing is saved), checks mute, volume, mic privacy and the chat devices, and says **READY** or lists the problems. Each problem has a Fix button (or **Fix all**) and an **Ignore** button. |
 | 🎧 **My Devices** | Your mics, speakers and headsets. See which one Windows uses, and pick another with **Use this one**. Unmute, or turn a device off so it does not show in Windows. |
-| 🎮 **Setups** | Three saved sound setups (Gaming, Meeting, Music). Give each one a name and a pixel icon. **Save what I use now** keeps the mic, the speaker or headset and their volumes. **Use** puts them all back in one click. |
 | 🎤 **Mic Test** | A live level bar. Record 5 seconds and hear yourself (the recording stays in memory and is deleted after you hear it). The **Mic Level Helper** says if you are too quiet, too loud or have too much noise. **Who Is Listening** shows the apps that use your mic now, with steps to pick the mic in Discord, Teams, Zoom and Steam. |
 | 🔊 **Headphone Test** | A soft chime from 6 places: left, right, front, back, up and down. Real 3D with Windows spatial sound, a stereo estimate without it. **Sound Check** plays quiet bass, middle and high tones and a balance test, and gives one plain line with a tip for each. |
 | 🛠️ **Fix My Problem** | Pick your problem: Nobody Hears Me, I Hear Nothing, Too Quiet, Echo, or Friends Hear My Game. Earl checks the usual causes and shows the fix. |
 | 🎚️ **App Volumes** | The volume of each app that plays sound now, with a slider and an unmute button. |
+| 🎮 **Setups** | Three saved sound setups (Gaming, Meeting, Music). Give each one a name and a pixel icon. **Save what I use now** keeps the mic, the speaker or headset and their volumes. **Use** puts them all back in one click. |
 
 ### Always there
 

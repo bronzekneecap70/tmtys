@@ -24,18 +24,25 @@ public sealed class DevicesView : StackPanel
             .OrderByDescending(d => d.IsDefault && d.IsReady).ThenBy(d => d.State).ThenBy(d => d.Name).ToList();
         var kind = _flow == Flow.Input ? "mic" : "speaker or headset";
 
-
         if (devices.Count == 0)
         {
             Children.Add(Ui.Card(Ui.Heading($"No {kind} found"), Ui.Text($"Plug in your {kind}. It shows here at once.", muted: true)));
             return;
         }
 
+        // What the two tags mean, in one line (the tags have the same text on hover).
+        var legend = new WrapPanel { Margin = new Thickness(2, 0, 0, 10) };
+        legend.Children.Add(Ui.Tag("IN USE", "PopGreenBrush", InUseTip(kind)));
+        legend.Children.Add(Ui.Text(_flow == Flow.Input ? "= games and apps" : "= games, music and videos", 13, muted: true, margin: new Thickness(4, 2, 16, 0)));
+        legend.Children.Add(Ui.Tag("CHAT", "PopBlueBrush", ChatTip(kind)));
+        legend.Children.Add(Ui.Text("= Discord, Teams and calls", 13, muted: true, margin: new Thickness(4, 2, 0, 0)));
+        Children.Add(legend);
+
         foreach (var d in devices)
         {
             var tags = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
-            if (d.IsDefault && d.IsReady) tags.Children.Add(Ui.Tag("IN USE", "PopGreenBrush", $"Windows uses this {kind} now for normal sound."));
-            if (d.IsDefaultForChat && d.IsReady) tags.Children.Add(Ui.Tag("CHAT", "PopBlueBrush", $"Chat apps (like Discord or Teams) get this {kind} when they use \"Default\"."));
+            if (d.IsDefault && d.IsReady) tags.Children.Add(Ui.Tag("IN USE", "PopGreenBrush", InUseTip(kind)));
+            if (d.IsDefaultForChat && d.IsReady) tags.Children.Add(Ui.Tag("CHAT", "PopBlueBrush", ChatTip(kind)));
             if (d.State == DeviceState.TurnedOff) tags.Children.Add(Ui.Tag("TURNED OFF", "PopRedBrush", "This device is turned off (disabled) in Windows. Windows and your apps do not show it. Click Turn on to use it again."));
             if (d.State == DeviceState.Unplugged) tags.Children.Add(Ui.Tag("UNPLUGGED", "PopYellowBrush", "Windows knows this device, but nothing is plugged in now."));
             if (d.Muted == true) tags.Children.Add(Ui.Tag("MUTED", "PopRedBrush", "Windows mutes this device. Click Unmute."));
@@ -66,4 +73,10 @@ public sealed class DevicesView : StackPanel
         }
         Children.Add(Ui.Row(Ui.Button("Refresh", (_, _) => Shell.RaiseChanged(), tooltip: "Read the devices again.")));
     }
+
+    private static string InUseTip(string kind) =>
+        $"Windows uses this {kind} for normal sound: games, music, videos and Windows sounds. \"Use this one\" moves this tag and the CHAT tag.";
+
+    private static string ChatTip(string kind) =>
+        $"Chat and call apps (Discord, Teams, Zoom) use this {kind} when their own device setting is \"Default\".";
 }

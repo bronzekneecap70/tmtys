@@ -47,6 +47,23 @@ public static class MicUsers
             .OrderByDescending(u => u.InUse).ThenByDescending(u => u.LastUsed).ToList();
     }
 
+    /// <summary>
+    /// Adds the apps that record from a mic now (Windows sound sessions) to the privacy list. Some apps (for example
+    /// Discord in a call) show up only here, or show here first. An app found in both is marked "in use now".
+    /// </summary>
+    public static IReadOnlyList<MicUser> WithActive(IReadOnlyList<MicUser> fromPrivacy, IEnumerable<string> activeProgramNames)
+    {
+        var list = fromPrivacy.ToList();
+        foreach (var program in activeProgramNames.Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            var (name, help) = NameOf(program);
+            var i = list.FindIndex(u => u.Name == name);
+            if (i >= 0) list[i] = list[i] with { InUse = true, LastUsed = null };
+            else list.Add(new MicUser(name, true, null, help));
+        }
+        return list.OrderByDescending(u => u.InUse).ThenByDescending(u => u.LastUsed).ToList();
+    }
+
     /// <summary>A short readable name from a Windows key (a path with # instead of \, or a store app id).</summary>
     public static (string Name, string? Help) NameOf(string key)
     {

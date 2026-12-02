@@ -59,21 +59,39 @@ public static class MuteKey
         return IntPtr.Zero;
     }
 
-    /// <summary>True when the mic that Windows uses is muted now (null: no mic).</summary>
-    public static bool? IsMuted() => Shell.Audio == null ? null : Shell.Read(fresh: true).DefaultInput?.Muted;
+    /// <summary>The mics the key switches: the one Windows uses, and the chat mic when that is a different one.</summary>
+    private static List<AudioDevice> Targets(AudioSnapshot snap) =>
+        snap.Inputs.Where(d => d.IsReady && (d.IsDefault || d.IsDefaultForChat)).ToList();
+
+    /// <summary>
+    /// True when the mic is muted now (null: no mic). Read straight from Windows for each mic, never from a saved copy.
+    /// One muted mic counts as muted, so the next press always unmutes all of them.
+    /// </summary>
+    public static bool? IsMuted()
+    {
+        if (Shell.Audio is not { } audio) return null;
+        var targets = Targets(Shell.Read(fresh: true));
+        if (targets.Count == 0) return null;
+        var states = targets.Select(d => audio.GetMuted(d.Id)).ToList();
+        if (states.Any(m => m == true)) return true;
+        if (states.All(m => m == null)) return _lastMute; // Windows does not tell: use the last press
+        return false;
+    }
+
+    private static bool? _lastMute;
 
     /// <summary>Mutes or unmutes the mic. Shows the sign and plays the sound.</summary>
     public static void Toggle()
     {
-        if (Shell.Audio == null) return;
+        if (Shell.Audio is not { } audio) return;
         var snap = Shell.Read(fresh: true);
-        var mic = snap.DefaultInput;
-        if (mic == null) { MuteSign.Show("NO MIC", "Windows finds no mic.", "PopYellowBrush"); return; }
-        var mute = mic.Muted != true;
+        var targets = Targets(snap);
+        if (targets.Count == 0) { MuteSign.Show("NO MIC", "Windows finds no mic.", "PopYellowBrush"); return; }
+        var mute = IsMuted() != true;
+        var main = snap.DefaultInput ?? targets[0];
         try
         {
-            foreach (var d in snap.Inputs.Where(d => d.IsReady && (d.IsDefault || d.IsDefaultForChat)))
-                Shell.Audio.SetMuted(d.Id, mute);
+            foreach (var d in targets) audio.SetMuted(d.Id, mute);
         }
         catch (Exception ex) when (AudioErrors.Is(ex) || ex is COMException or UnauthorizedAccessException)
         {
@@ -81,9 +99,20 @@ public static class MuteKey
             MuteSign.Show("NOT CHANGED", "Windows did not allow it.", "PopYellowBrush");
             return;
         }
-        Log.Info(mute ? "Mute key: mic muted" : "Mute key: mic on");
+        // Check that Windows really took it (some headsets put their own mute back).
+        var after = targets.Select(d => audio.GetMuted(d.Id)).ToList();
+        if (after.Any(m => m != null && m != mute))
+        {
+            Log.Warn($"Mute key: Windows kept the old state ({string.Join(", ", after.Select(m => m?.ToString() ?? "?"))})");
+            MuteSign.Show("NOT CHANGED", "The mic or its driver put the old state back.", "PopYellowBrush");
+            Shell.RaiseChanged();
+            Changed?.Invoke(!mute);
+            return;
+        }
+        _lastMute = mute;
+        Log.Info((mute ? "Mute key: mic muted" : "Mute key: mic on") + $" ({targets.Count} mic{(targets.Count == 1 ? "" : "s")})");
         Shell.RaiseChanged();
-        if (App.Settings.MuteSign) MuteSign.Show(mute ? "MIC MUTED" : "MIC ON", mic.Name, mute ? "PopRedBrush" : "PopGreenBrush");
+        if (App.Settings.MuteSign) MuteSign.Show(mute ? "MIC MUTED" : "MIC ON", main.Name, mute ? "PopRedBrush" : "PopGreenBrush");
         if (App.Settings.MuteSound) _ = PlayAsync(mute);
         Changed?.Invoke(mute);
     }

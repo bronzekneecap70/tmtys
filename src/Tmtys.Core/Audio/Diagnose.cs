@@ -81,6 +81,16 @@ public static class Diagnose
     public static bool IsReady(IEnumerable<Finding> findings, IReadOnlyCollection<string> ignored) =>
         findings.All(x => x.Level != FindingLevel.Problem || ignored.Contains(x.Title));
 
+    public const string HeardTitle = "You hear the test sound";
+    public const string NotHeardTitle = "You did not hear the test sound";
+
+    /// <summary>The Quick Check sound test: a short chime plays on the device Windows uses, and the user says if they heard it.</summary>
+    public static Finding Hearing(AudioDevice output, bool heard) => heard
+        ? new Finding(FindingLevel.Ok, HeardTitle, $"It played on \"{output.Name}\".")
+        : new Finding(FindingLevel.Problem, NotHeardTitle,
+            $"It played on \"{output.Name}\". If that is not your headset, pick yours in My Devices. Else check the plug and the volume, or go to Fix My Problem > I Hear Nothing.",
+            new Fix.OpenPage("ms-settings:sound", "Open Windows sound settings"));
+
     /// <summary>The 3-second level: the user says something. Silence, too quiet, too loud, or good.</summary>
     public static Finding Voice(AudioDevice mic, LevelStats voice)
     {

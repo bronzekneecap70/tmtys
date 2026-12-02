@@ -4,7 +4,7 @@ using Tmtys.Core.Audio;
 namespace Tmtys.App.Services;
 
 /// <summary>
-/// Reads the Windows mic privacy list (which apps used the mic, and when). READ ONLY: nothing is changed,
+/// Reads the Windows mic privacy list (which apps used the mic, and when) and the apps that record now. READ ONLY: nothing is changed,
 /// and nothing leaves the PC. The log gets only the number of apps.
 /// </summary>
 public static class MicUsersReader
@@ -33,7 +33,9 @@ public static class MicUsersReader
         {
             Log.Warn("Who Is Listening: " + ex.GetType().Name);
         }
-        return MicUsers.From(entries);
+        // Also the apps that record from a mic at this moment (some show up only there, for example in a call).
+        var recording = Tmtys.App.Views.Shell.Audio?.RecordingApps() ?? Array.Empty<string>();
+        return MicUsers.WithActive(MicUsers.From(entries), recording);
 
         void Add(RegistryKey parent, string name)
         {

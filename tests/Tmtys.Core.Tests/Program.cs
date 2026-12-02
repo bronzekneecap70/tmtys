@@ -17,7 +17,7 @@ static class Tests
 {
     static void Check(bool ok, string what) { if (!ok) throw new Exception(what); }
 
-    static readonly string[] Tabs = { "Quick Check", "My Devices", "Setups", "Mic Test", "Headphone Test", "Fix My Problem", "App Volumes", "Settings" };
+    static readonly string[] Tabs = { "Quick Check", "My Devices", "Mic Test", "Headphone Test", "Fix My Problem", "App Volumes", "Setups", "Settings" };
 
     public static void EarlHasAllThreeCatchphrases()
     {
@@ -370,7 +370,39 @@ static class Tests
             new[] { (Side.Left, Side.Right), (Side.Center, Side.Center), (Side.Right, Side.Left) });
         Check(bad[0].Area == "Sound" && !bad[0].Ok, "no middle tone: first line");
         Check(bad.Any(l => l.Area == "Balance" && l.Text.Contains("swapped")), "left and right swapped");
-        Check(SoundCheck.BalanceRounds(new Random(1)).Distinct().Count() == 3, "each side once");
+        var patterns = new HashSet<string>();
+        var random = new Random(1);
+        for (var i = 0; i < 50; i++)
+        {
+            var rounds = SoundCheck.BalanceRounds(random);
+            Check(rounds.Length == SoundCheck.BalanceCount, "five rounds");
+            Check(rounds.Distinct().Count() == 3, "every side comes");
+            Check(rounds.Zip(rounds.Skip(1)).All(p => p.First != p.Second), "no side twice in a row");
+            patterns.Add(string.Join(",", rounds));
+        }
+        Check(patterns.Count > 10, "the order changes from test to test");
+    }
+
+    public static void QuickCheckSoundTestGivesOkOrProblem()
+    {
+        var output = new AudioDevice("o1", "Headset", Flow.Output, DeviceState.Ready, FormFactor.Headset, true, true, 0.5f, false);
+        var heard = Diagnose.Hearing(output, true);
+        var missed = Diagnose.Hearing(output, false);
+        Check(heard.Level == FindingLevel.Ok, "heard is OK");
+        Check(missed.Level == FindingLevel.Problem && missed.Fix is Fix.OpenPage, "not heard is a problem with a Windows page");
+        Check(!Diagnose.IsReady(new[] { missed }), "not heard stops ready");
+        Check(Diagnose.IsReady(new[] { missed }, new[] { missed.Title }), "ignored stops nothing");
+    }
+
+    public static void WhoIsListeningAddsAppsThatRecordNow()
+    {
+        var before = new[] { new MicUser("Discord", false, new DateTime(2026, 12, 1, 10, 0, 0, DateTimeKind.Utc), "Discord"), new MicUser("Zoom", false, null, "Zoom") };
+        var merged = MicUsers.WithActive(before, new[] { "Discord", "obs64", "OBS64" });
+        Check(merged.Count == 3, "OBS added once");
+        Check(merged[0].InUse && merged[1].InUse, "apps that record now come first");
+        Check(merged.Single(u => u.Name == "Discord").InUse, "Discord in a call is in use");
+        Check(merged.Single(u => u.Name == "OBS Studio").InUse, "known name for obs64");
+        Check(!merged.Single(u => u.Name == "Zoom").InUse, "Zoom stays as before");
     }
 
     public static void WhoIsListeningShowsAppNamesOnly()

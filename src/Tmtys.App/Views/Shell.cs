@@ -63,6 +63,47 @@ public static class Shell
         return _snapshot;
     }
 
+    /// <summary>The speaker or headset the user picked for the test sounds (Headphone Test, Sound Check). Null: the Windows default.</summary>
+    public static string? TestOutputId { get; set; }
+
+    /// <summary>The device the test sounds play on: the user's pick when it is still ready, else the one Windows uses.</summary>
+    public static AudioDevice? TestOutput(AudioSnapshot snap) =>
+        snap.Outputs.FirstOrDefault(d => d.Id == TestOutputId && d.IsReady) ?? snap.DefaultOutput;
+
+    /// <summary>Opens the test device for playing. The caller disposes it.</summary>
+    public static NAudio.CoreAudioApi.MMDevice? OpenTestSpeaker()
+    {
+        if (Audio == null) return null;
+        if (TestOutputId != null && Audio.ReadyDevice(TestOutputId) is { } picked) return picked;
+        return Audio.DefaultDevice(Flow.Output);
+    }
+
+    /// <summary>
+    /// "Play on": one button for each ready speaker or headset; the one in use for the test is marked with a check.
+    /// A pick here is for the test sounds only. It does not change the Windows default.
+    /// </summary>
+    public static FrameworkElement OutputPicker(AudioSnapshot snap, Action picked)
+    {
+        var current = TestOutput(snap);
+        var row = new WrapPanel { Margin = new Thickness(0, 2, 0, 4) };
+        var label = Ui.Text("Play on:", 13, muted: true, margin: new Thickness(0, 12, 8, 0));
+        row.Children.Add(label);
+        foreach (var d in snap.Outputs.Where(d => d.IsReady).OrderByDescending(d => d.IsDefault).ThenBy(d => d.Name))
+        {
+            var device = d;
+            var name = (d.Id == current?.Id ? "✓ " : "") + d.Name + (d.IsDefault ? " (Windows uses it)" : "");
+            row.Children.Add(Ui.Button(name, (_, _) =>
+            {
+                TestOutputId = device.Id;
+                Services.Log.Info("Test sounds: other device picked");
+                picked();
+            }, main: d.Id == current?.Id, tooltip: d.Id == current?.Id
+                ? "The test sounds play here now."
+                : "Play the test sounds here. This does not change the device Windows uses."));
+        }
+        return row;
+    }
+
     public static Border NoAudioCard() => Ui.Card(Ui.Heading("I cannot reach Windows sound"),
         Ui.Text("Windows did not let the program read the sound devices. Restart the PC and try again." +
                 (AudioError != null ? $"\n\nWindows said: {AudioError}" : ""), muted: true));
@@ -86,7 +127,7 @@ public static class Shell
                 if (Owner != null) MessageDialog.Show(Owner, "Done", done.Done + "\n\nClick the blue \"Undo\" button at the bottom to put it back.");
             }
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException or InvalidOperationException)
         {
             if (quiet) { MuteSign.Show("NOT CHANGED", "Windows did not allow it.", "PopYellowBrush"); return; }
             if (Owner != null) MessageDialog.Show(Owner, "Windows did not allow the change",
@@ -111,7 +152,7 @@ public static class Shell
                 if (Fixes.Apply(fix) is { } result) done.Add("• " + result.Done);
                 Services.Log.Info("Fix all: " + fix.GetType().Name);
             }
-            catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException or InvalidOperationException)
             {
                 failed.Add($"• {fix.Button}: Windows said: {ex.Message}");
             }
@@ -144,7 +185,7 @@ public static class Shell
             UndoChanged?.Invoke();
             if (undone != null && Owner != null) MessageDialog.Show(Owner, "Put back", undone.UndoText);
         }
-        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is COMException or InvalidCastException or ArgumentException or UnauthorizedAccessException or InvalidOperationException)
         {
             if (Owner != null) MessageDialog.Show(Owner, "Windows did not allow the change", "I could not put it back. Windows said: " + ex.Message);
         }

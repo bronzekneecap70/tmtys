@@ -1,8 +1,6 @@
 using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Interop;
 using Tmtys.Core.Audio;
 using Tmtys.App.Views;
 using Forms = System.Windows.Forms;
@@ -16,11 +14,11 @@ namespace Tmtys.App.Services;
 public sealed class Tray : IDisposable
 {
     private readonly Forms.NotifyIcon _icon = new();
+    private readonly Forms.ContextMenuStrip _menu = new() { ShowImageMargin = false, ShowCheckMargin = true };
     private readonly Window _window;
     private readonly Action _quit;
     private readonly Icon _normal;
     private readonly Icon _muted;
-    private ContextMenu? _menu;
 
     public Tray(Window window, Action quit)
     {
@@ -30,11 +28,13 @@ public sealed class Tray : IDisposable
         _muted = WithRedDot(_normal);
         _icon.Icon = _normal;
         _icon.Text = "Take Me To Your Speaker";
-        _icon.MouseUp += (_, e) =>
-        {
-            if (e.Button == Forms.MouseButtons.Left) Open();
-            else if (e.Button == Forms.MouseButtons.Right) ShowMenu();
-        };
+        // The standard Windows tray menu: Windows opens it on a right click and closes it on a click outside.
+        // The items are made new each time it opens, so they always show the devices of this moment.
+        _menu.Items.Add("…"); // an empty menu does not open: Opening replaces this item
+        _menu.Opening += (_, _) => Fill();
+        _icon.ContextMenuStrip = _menu;
+        // Left click only opens the window. The right click is for the menu only.
+        _icon.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Open(); };
         _icon.Visible = true;
         MuteKey.Changed += SetMuted;
         Shell.AudioChanged += Refresh;
@@ -60,73 +60,133 @@ public sealed class Tray : IDisposable
         _icon.Text = muted ? "Take Me To Your Speaker: mic muted" : "Take Me To Your Speaker";
     }
 
-    private void ShowMenu()
+    private void Fill()
     {
-        if (_menu != null) _menu.IsOpen = false;
+        Theme();
+        _menu.Items.Clear();
         var muted = MuteKey.IsMuted();
-        var menu = new ContextMenu { Placement = System.Windows.Controls.Primitives.PlacementMode.MousePoint };
         var mute = Item(muted == true ? "Unmute the mic" : "Mute the mic", MuteKey.Toggle);
-        mute.InputGestureText = MuteKey.Current?.Text ?? "";
-        mute.IsEnabled = muted != null;
-        menu.Items.Add(mute);
-        menu.Items.Add(new Separator());
+        mute.ShortcutKeyDisplayString = MuteKey.Current?.Text ?? "";
+        mute.Enabled = muted != null;
+        _menu.Items.Add(mute);
+        _menu.Items.Add(new Forms.ToolStripSeparator());
         if (Shell.Audio != null)
         {
             var snap = Shell.Read(fresh: true);
-            menu.Items.Add(Devices("Mic", snap.Inputs, Flow.Input));
-            menu.Items.Add(Devices("Speaker or headset", snap.Outputs, Flow.Output));
-            menu.Items.Add(SetupMenu(snap));
-            menu.Items.Add(new Separator());
+            _menu.Items.Add(Devices("Mic", snap.Inputs, Flow.Input));
+            _menu.Items.Add(Devices("Speaker or headset", snap.Outputs, Flow.Output));
+            _menu.Items.Add(SetupMenu(snap));
+            _menu.Items.Add(new Forms.ToolStripSeparator());
         }
-        menu.Items.Add(Item("Open Take Me To Your Speaker", Open));
-        menu.Items.Add(Item("Quit", _quit));
-        _menu = menu;
-        // The menu closes when the user clicks somewhere else only if it has the focus (the window can be hidden).
-        menu.Opened += (_, _) =>
-        {
-            if (PresentationSource.FromVisual(menu) is HwndSource popup) SetForegroundWindow(popup.Handle);
-            menu.Focus();
-        };
-        menu.IsOpen = true;
+        _menu.Items.Add(Item("Open Take Me To Your Speaker", Open));
+        _menu.Items.Add(Item("Quit", _quit));
     }
 
-    private static MenuItem Devices(string header, IEnumerable<AudioDevice> devices, Flow flow)
+    private Forms.ToolStripMenuItem Devices(string header, IEnumerable<AudioDevice> devices, Flow flow)
     {
-        var item = new MenuItem { Header = header };
+        var item = Sub(header);
         var ready = devices.Where(d => d.IsReady).OrderBy(d => d.Name).ToList();
-        if (ready.Count == 0) item.Items.Add(new MenuItem { Header = "None found", IsEnabled = false });
+        if (ready.Count == 0) item.DropDownItems.Add(new Forms.ToolStripMenuItem("None found") { Enabled = false });
         foreach (var d in ready)
         {
             var device = d;
             var choice = Item(d.Name, () => Shell.ApplyFix(new Fix.UseDevice(device.Id, flow, device.Name), quiet: true));
-            choice.IsChecked = d.IsDefault;
-            choice.IsEnabled = !d.IsDefault;
-            item.Items.Add(choice);
+            choice.Checked = d.IsDefault;
+            choice.Enabled = !d.IsDefault;
+            item.DropDownItems.Add(choice);
         }
         return item;
     }
 
-    private static MenuItem SetupMenu(AudioSnapshot snap)
+    private Forms.ToolStripMenuItem SetupMenu(AudioSnapshot snap)
     {
-        var item = new MenuItem { Header = "Setups" };
+        var item = Sub("Setups");
         foreach (var setup in App.Settings.Setups)
         {
             var s = setup;
-            var choice = Item(setup.Name, () => SetupsView.Use(s, quiet: true));
-            choice.Icon = null;
-            choice.IsChecked = Setups.IsActive(setup, snap);
-            choice.IsEnabled = setup.IsSaved && Setups.Missing(setup, snap) == null && !choice.IsChecked;
-            if (!setup.IsSaved) choice.Header = setup.Name + " (not saved)";
-            item.Items.Add(choice);
+            var choice = Item(setup.IsSaved ? setup.Name : setup.Name + " (not saved)", () => SetupsView.Use(s, quiet: true));
+            choice.Checked = Setups.IsActive(setup, snap);
+            choice.Enabled = setup.IsSaved && Setups.Missing(setup, snap) == null && !choice.Checked;
+            item.DropDownItems.Add(choice);
         }
         return item;
     }
 
-    private static MenuItem Item(string header, Action click)
+    private Forms.ToolStripMenuItem Sub(string header)
     {
-        var item = new MenuItem { Header = header };
+        var item = new Forms.ToolStripMenuItem(header);
+        if (item.DropDown is Forms.ToolStripDropDownMenu drop) { drop.ShowImageMargin = false; drop.ShowCheckMargin = true; }
+        item.DropDown.Renderer = _menu.Renderer;
+        return item;
+    }
+
+    private static Forms.ToolStripMenuItem Item(string header, Action click)
+    {
+        var item = new Forms.ToolStripMenuItem(header);
         item.Click += (_, _) => click();
         return item;
+    }
+
+    /// <summary>The menu in the program colors (light or dark).</summary>
+    private void Theme()
+    {
+        var c = Tmtys.Core.Palette.For(App.IsDark);
+        var colors = new MenuColors(C(c["CardBrush"]), C(c["HoverBrush"]), C(c["LineBrush"]), C(c["TextBrush"]));
+        _menu.Renderer = new MenuRenderer(colors);
+        _menu.BackColor = colors.Back;
+        _menu.ForeColor = colors.Text;
+        _menu.Font = new Font("Segoe UI", 9.5f);
+
+        static System.Drawing.Color C(int rgb) => System.Drawing.Color.FromArgb((rgb >> 16) & 255, (rgb >> 8) & 255, rgb & 255);
+    }
+
+    private sealed record MenuColors(System.Drawing.Color Back, System.Drawing.Color Hover, System.Drawing.Color Line, System.Drawing.Color Text);
+
+    private sealed class MenuTable(MenuColors c) : Forms.ProfessionalColorTable
+    {
+        public override System.Drawing.Color ToolStripDropDownBackground => c.Back;
+        public override System.Drawing.Color MenuBorder => c.Line;
+        public override System.Drawing.Color MenuItemBorder => c.Line;
+        public override System.Drawing.Color MenuItemSelected => c.Hover;
+        public override System.Drawing.Color MenuItemSelectedGradientBegin => c.Hover;
+        public override System.Drawing.Color MenuItemSelectedGradientEnd => c.Hover;
+        public override System.Drawing.Color ImageMarginGradientBegin => c.Back;
+        public override System.Drawing.Color ImageMarginGradientMiddle => c.Back;
+        public override System.Drawing.Color ImageMarginGradientEnd => c.Back;
+        public override System.Drawing.Color SeparatorDark => c.Line;
+        public override System.Drawing.Color SeparatorLight => c.Back;
+        public override System.Drawing.Color CheckBackground => c.Hover;
+        public override System.Drawing.Color CheckSelectedBackground => c.Hover;
+        public override System.Drawing.Color CheckPressedBackground => c.Hover;
+    }
+
+    private sealed class MenuRenderer(MenuColors c) : Forms.ToolStripProfessionalRenderer(new MenuTable(c))
+    {
+        protected override void OnRenderItemText(Forms.ToolStripItemTextRenderEventArgs e)
+        {
+            e.TextColor = e.Item.Enabled ? c.Text : System.Drawing.Color.FromArgb(140, c.Text);
+            base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderArrow(Forms.ToolStripArrowRenderEventArgs e)
+        {
+            e.ArrowColor = c.Text;
+            base.OnRenderArrow(e);
+        }
+
+        protected override void OnRenderItemCheck(Forms.ToolStripItemImageRenderEventArgs e)
+        {
+            // A plain check mark in the text color (the default one is a dark image that does not show on dark).
+            var r = e.ImageRectangle;
+            using var pen = new System.Drawing.Pen(c.Text, 2f);
+            e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            e.Graphics.DrawLines(pen, new[]
+            {
+                new PointF(r.Left + r.Width * 0.2f, r.Top + r.Height * 0.55f),
+                new PointF(r.Left + r.Width * 0.42f, r.Top + r.Height * 0.75f),
+                new PointF(r.Left + r.Width * 0.8f, r.Top + r.Height * 0.28f),
+            });
+        }
     }
 
     private static Icon LoadIcon()
@@ -157,16 +217,15 @@ public sealed class Tray : IDisposable
 
     public void Dispose()
     {
+        _menu.Close();
         MuteKey.Changed -= SetMuted;
         Shell.AudioChanged -= Refresh;
         _icon.Visible = false;
         _icon.Dispose();
+        _menu.Dispose();
         _normal.Dispose();
         _muted.Dispose();
     }
-
-    [DllImport("user32.dll")]
-    private static extern bool SetForegroundWindow(IntPtr hWnd);
 
     [DllImport("user32.dll")]
     private static extern bool DestroyIcon(IntPtr handle);
