@@ -76,8 +76,11 @@ public sealed record Release(string Version, string ExeUrl, string? Sha256, long
         return string.CompareOrdinal(xa, xb) > 0;
     }
 
-    /// <summary>The notes in short: the first lines that start with "-" or "*", at most 6.</summary>
+    /// <summary>
+    /// The notes in short: the first lines that start with "-" or "*", at most 6. The GitHub marks for bold and code
+    /// ("**", "`") are removed: the pop-up shows plain text.
+    /// </summary>
     public static IReadOnlyList<string> Highlights(string notes) =>
         notes.Split('\n').Select(l => l.Trim()).Where(l => l.StartsWith("- ") || l.StartsWith("* "))
-            .Select(l => l[2..].Trim()).Where(l => l.Length > 0).Take(6).ToList();
+            .Select(l => l[2..].Replace("**", "").Replace("`", "").Trim()).Where(l => l.Length > 0).Take(6).ToList();
 }

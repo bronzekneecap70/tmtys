@@ -146,6 +146,14 @@ public partial class MainWindow
                     Tmtys.Core.Audio.FormFactor.Speakers, true, true, 0.5f, false);
                 SaveLoose(Views.CornerCard.PreviewSoundChanged(new[] { (devices[0], speakers) }), Path.Combine(folder, $"6-card-{t}-sound-changed.png"));
                 SaveLoose(MuteSign.PreviewContent("MIC MUTED", "USB Mic", "PopRedBrush"), Path.Combine(folder, $"6-card-{t}-mute-sign.png"));
+                // The "What's New" pop-up (the user's settings are not changed).
+                var news = MessageDialog.ShowLater(this, $"What's New in Version {VersionString}",
+                    WhatsNew.Text(WhatsNew.Notes.First(n => n.Version == VersionString).Lines));
+                await Task.Delay(800);
+                var box = (FrameworkElement)news.Content;
+                news.Content = null;
+                news.Close();
+                SaveLoose(box, Path.Combine(folder, $"6-card-{t}-whats-new.png"));
             }
             catch (Exception ex) when (ex is not OutOfMemoryException)
             {

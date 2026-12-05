@@ -1,5 +1,11 @@
 # Change log
 
+## 1.1.1
+
+- Fix: the "Unplugged" note no longer comes up when you click Turn off (or Undo) in the program. Nothing was unplugged then.
+- Fix: the update window shows the list of changes as plain text (no stray ** marks).
+- New: a "What's New" pop-up after each update. It does not lock the window.
+
 ## 1.1.0
 
 - Who Is Listening shows the mic each app uses now. An **OTHER MIC** tag shows when an app does not use the mic that Windows uses.

@@ -83,6 +83,12 @@ public sealed class AppSettings
     /// <summary>The sample level for a test volume: 50% is the normal level (0.2), 100% is 0.4.</summary>
     public static float TestAmplitude(int percent) => 0.4f * Math.Clamp(percent, 5, 100) / 100f;
 
+    /// <summary>The version whose "What's New" pop-up the user saw. Null on a PC that never ran 1.1.1 or later.</summary>
+    public string? LastSeenVersion { get; set; }
+
+    /// <summary>True when there was no settings file: the first start on this PC (no "What's New" then).</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool FirstStart { get; private set; }
+
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true, Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() } };
 
     public static string DefaultPath => Path.Combine(
@@ -92,7 +98,7 @@ public sealed class AppSettings
     {
         try
         {
-            if (!File.Exists(path)) return new AppSettings();
+            if (!File.Exists(path)) return new AppSettings { FirstStart = true };
             return JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Json) ?? new AppSettings();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)

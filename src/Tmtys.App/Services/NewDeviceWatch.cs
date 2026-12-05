@@ -56,6 +56,9 @@ public static class NewDeviceWatch
         var input = NewDevices.MovedAfterUnplug(_defaultIn, now, Flow.Input);
         RememberDefaults(now);
         if (!App.Settings.UnplugNote || output == null && input == null) return;
+        // "Turn off" (or its Undo) in this program also moves Windows to another device: that is not an unplug,
+        // and the OK pop-up of the fix already says what changed.
+        if (DateTime.UtcNow - Shell.LastOwnChange < OwnChangeWindow) return;
         Log.Info("Unplug note");
         var lines = new[] { output == null ? null : "Sound: " + output.Name, input == null ? null : "Mic: " + input.Name }.Where(l => l != null);
         MuteSign.Show("UNPLUGGED", "Windows now uses:\n" + string.Join("\n", lines), "PopBlueBrush", 5);

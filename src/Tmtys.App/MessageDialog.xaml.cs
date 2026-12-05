@@ -17,6 +17,19 @@ public partial class MessageDialog : Window
         d.ShowDialog();
     }
 
+    /// <summary>
+    /// An OK pop-up that does not lock the program window (family rule: no start-up pop-up locks the window).
+    /// Used for "What's New" at the start. Returns the pop-up.
+    /// </summary>
+    public static Window ShowLater(Window owner, string title, string body)
+    {
+        var d = new MessageDialog { Owner = owner };
+        d.TitleText.Text = title;
+        d.BodyText.Text = body;
+        d.Show();
+        return d;
+    }
+
     /// <summary>Asks a question. Returns true only when the user clicks the yes button.</summary>
     public static bool Ask(Window owner, string title, string body, string yes, string no = "No")
     {

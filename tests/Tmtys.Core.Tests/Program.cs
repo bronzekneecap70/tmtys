@@ -444,6 +444,30 @@ static class Tests
         Check(MicUsers.Help.Keys.Order().SequenceEqual(new[] { "Discord", "Steam", "Teams", "Zoom" }), "help for Discord, Teams, Zoom, Steam");
     }
 
+    public static void UpdateNotesArePlainText() =>
+        Check(Release.Highlights("- **Who Is Listening** shows the `mic`\n* Plain").SequenceEqual(new[] { "Who Is Listening shows the mic", "Plain" }), "no ** or ` in the pop-up");
+
+    public static void WhatsNewShowsOnlyAfterAnUpdate()
+    {
+        var current = WhatsNew.Notes[0].Version;
+        Check(WhatsNew.LinesFor(current, null, firstStart: true).Count == 0, "no pop-up at the first start on a PC");
+        Check(WhatsNew.LinesFor(current, current, firstStart: false).Count == 0, "no pop-up when it was seen");
+        Check(WhatsNew.LinesFor(current, null, firstStart: false).SequenceEqual(WhatsNew.Notes[0].Lines), "from an old version: this version's lines");
+        Check(WhatsNew.LinesFor(current, "1.0.0", firstStart: false).Count >= WhatsNew.Notes[0].Lines.Length, "lines of every newer version");
+        Check(WhatsNew.LinesFor("0.9.0", "0.8.0", firstStart: false).Count == 0, "no lines of versions after the current one");
+        Check(WhatsNew.Text(new[] { "A" }).StartsWith("• A"), "one bullet per line");
+    }
+
+    /// <summary>Each release must have its own "What's New" lines (family rule 24).</summary>
+    public static void WhatsNewHasTheProgramVersion()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir != null && !File.Exists(Path.Combine(dir, "src", "Tmtys.App", "Tmtys.App.csproj"))) dir = Path.GetDirectoryName(dir);
+        Check(dir != null, "the project file is found");
+        var version = Regex.Match(File.ReadAllText(Path.Combine(dir!, "src", "Tmtys.App", "Tmtys.App.csproj")), "<Version>([^<]+)</Version>").Groups[1].Value;
+        Check(WhatsNew.Notes[0].Version == version, $"\"What's New\" has lines for {version}");
+    }
+
     public static void UpdateReadsTheReleaseSafely()
     {
         var sha = new string('a', 64);

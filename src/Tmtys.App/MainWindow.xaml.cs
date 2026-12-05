@@ -62,6 +62,8 @@ public partial class MainWindow : Window
         if (ScreenshotFolder is { } folder) Loaded += async (_, _) => await TakeScreenshotsAsync(folder);
         else
         {
+            // "What's New" after an update: when the window is first on the screen (after a "--tray" start: when the user opens it).
+            ContentRendered += (_, _) => ShowWhatsNew();
             // The mute key and the tray icon work for the whole PC, also while the window is hidden.
             SourceInitialized += (_, _) =>
             {
@@ -71,6 +73,24 @@ public partial class MainWindow : Window
                 StartWithWindows.Refresh();
             };
         }
+    }
+
+    private bool _whatsNewChecked;
+
+    /// <summary>The "What's New" pop-up, one time after each update (family rule 24). Not at the first start on a PC.</summary>
+    private void ShowWhatsNew()
+    {
+        if (_whatsNewChecked) return;
+        _whatsNewChecked = true;
+        var lines = WhatsNew.LinesFor(VersionString, App.Settings.LastSeenVersion, App.Settings.FirstStart);
+        if (App.Settings.LastSeenVersion != VersionString)
+        {
+            App.Settings.LastSeenVersion = VersionString;
+            App.SaveSettings();
+        }
+        if (lines.Count == 0) return;
+        Log.Info("What's New shown");
+        MessageDialog.ShowLater(this, $"What's New in Version {VersionString}", WhatsNew.Text(lines));
     }
 
     private Tray? _tray;
