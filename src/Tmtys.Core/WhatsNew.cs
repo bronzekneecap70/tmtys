@@ -9,6 +9,11 @@ public static class WhatsNew
     /// <summary>The notes for each version, newest first. Keep them short: one line per change.</summary>
     public static readonly (string Version, string[] Lines)[] Notes =
     {
+        ("1.1.3", new[]
+        {
+            "\"Start with Windows\" starts me hidden in the tray again, as it should. Before, my window opened.",
+            "When you start me a second time, the open copy comes to the front, with no error in the background.",
+        }),
         ("1.1.2", new[]
         {
             "Headphone Test: when Windows spatial sound (for example Windows Sonic) is on, I use it again for real 3D places. Before, the test always used the stereo estimate.",

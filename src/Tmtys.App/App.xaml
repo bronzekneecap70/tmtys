@@ -1,7 +1,7 @@
 <Application x:Class="Tmtys.App.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             StartupUri="MainWindow.xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- No StartupUri: App.OnStartup opens the window itself (normal, hidden in the tray, or none for a test mode). -->
     <Application.Resources>
         <!-- Colors come from Tmtys.Core.Palette (light or dark). App.ApplyTheme puts them here as brushes,
              so every style below uses DynamicResource and changes at once when the user flips dark mode. -->

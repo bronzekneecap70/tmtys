@@ -31,7 +31,6 @@ public partial class App : Application
         // Read only, no window; writes one line to the file and closes.
         if (e.Args.Length == 2 && e.Args[0] == "--spatial-check")
         {
-            StartupUri = null;
             Views.Shell.Start();
             var output = Views.Shell.Audio?.GetDefaultId(Tmtys.Core.Audio.Flow.Output, Tmtys.Core.Audio.DeviceRole.Multimedia);
             var line = output == null ? "No speaker or headset found" : Services.SpatialSound.Report(output);
@@ -51,7 +50,6 @@ public partial class App : Application
             {
                 _openSignal.Set();
                 Services.Log.Info("Second start: the open program shows its window");
-                StartupUri = null;
                 Shutdown();
                 return;
             }
@@ -87,15 +85,16 @@ public partial class App : Application
         System.Windows.Forms.Application.ThreadException += (_, args) => Remember(args.Exception);
         TaskScheduler.UnobservedTaskException += (_, args) => { args.SetObserved(); Remember(args.Exception); };
         base.OnStartup(e);
+        // The window is made here (App.xaml has no StartupUri: WPF does not allow setting it to null later).
         // "Start with Windows" starts the program hidden in the tray: the window exists (mute key, tray icon) but is not shown.
+        var window = new Tmtys.App.MainWindow();
+        MainWindow = window;
         if (e.Args.Contains("--tray") && Tmtys.App.MainWindow.ScreenshotFolder == null)
         {
-            StartupUri = null;
-            var window = new Tmtys.App.MainWindow();
-            MainWindow = window;
             new WindowInteropHelper(window).EnsureHandle();
             Services.Log.Info("Started in the tray");
         }
+        else window.Show();
     }
 
     /// <summary>Frees the "open the window" signal, so a new start right after Quit is a normal first start.</summary>

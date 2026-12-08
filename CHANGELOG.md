@@ -1,5 +1,11 @@
 # Change log
 
+## 1.1.3
+
+- Fix: "Start with Windows" starts the program hidden in the tray again. Before, the window opened.
+- Fix: a second start of the program no longer ends with an error in the background. The open copy comes to the front.
+- The build machine now checks these starts on each build.
+
 ## 1.1.2
 
 - Fix: the Headphone Test uses Windows spatial sound again when it is on (real 3D places). The check failed with "Specified cast is not valid" and always fell back to the stereo estimate.

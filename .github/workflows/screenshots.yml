@@ -38,6 +38,35 @@ jobs:
       - name: Publish portable exe
         run: dotnet publish src/Tmtys.App -c Release -o out
 
+      - name: Start checks (test mode, start in the tray, second start)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $exe = (Get-ChildItem out -Filter *.exe | Select-Object -First 1).FullName
+          $fail = @()
+          # 1. Spatial sound test mode: writes one line, no window, exit code 0.
+          $p = Start-Process -FilePath $exe -ArgumentList '--spatial-check', "$PWD\shots\spatial-check.txt" -PassThru
+          if (-not $p.WaitForExit(60000)) { $p.Kill(); $fail += "spatial-check did not end" }
+          elseif ($p.ExitCode -ne 0) { $fail += "spatial-check exit code $($p.ExitCode)" }
+          if (-not (Test-Path shots\spatial-check.txt)) { $fail += "spatial-check wrote no file" }
+          # 2. "Start with Windows": starts hidden in the tray and keeps running.
+          $tray = Start-Process -FilePath $exe -ArgumentList '--tray' -PassThru
+          Start-Sleep -Seconds 10
+          if ($tray.HasExited) { $fail += "tray start ended (exit code $($tray.ExitCode))" }
+          else {
+            $tray.Refresh()
+            if ($tray.MainWindowHandle -ne 0) { $fail += "tray start shows a window" }
+            # 3. A second start only signals the first copy, then ends with exit code 0.
+            $second = Start-Process -FilePath $exe -PassThru
+            if (-not $second.WaitForExit(30000)) { $second.Kill(); $fail += "second start did not end" }
+            elseif ($second.ExitCode -ne 0) { $fail += "second start exit code $($second.ExitCode)" }
+            Stop-Process -Id $tray.Id -Force
+          }
+          $text = if ($fail.Count -eq 0) { "Start checks: all OK" } else { "Start checks FAILED: " + ($fail -join '; ') }
+          Set-Content shots\start-checks.txt $text
+          Write-Host $text
+          if ($fail.Count -gt 0) { exit 1 }
+
       - name: Take screenshots
         shell: pwsh
         run: |

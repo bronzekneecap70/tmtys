@@ -1,6 +1,8 @@
-Small fix update. New in 1.1.2:
+Small fix update. New in 1.1.3:
 
-- Headphone Test: when Windows spatial sound (for example Windows Sonic for Headphones) is on, the test uses it again for real 3D places. Before, it always used the stereo estimate.
+- "Start with Windows" starts the program hidden in the tray again. Before, the window opened.
+- A second start of the program no longer ends with an error in the background. The open copy comes to the front.
+- Headphone Test (from 1.1.2): when Windows spatial sound (for example Windows Sonic for Headphones) is on, the test uses it for real 3D places.
 
 Already have an older version? Click the gear, then About, then Check for updates.
 
