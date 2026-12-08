@@ -26,6 +26,21 @@ public partial class App : Application
     {
         Settings = AppSettings.Load(AppSettings.DefaultPath);
         if (e.Args.Length == 2 && e.Args[0] == "--screenshots") Tmtys.App.MainWindow.ScreenshotFolder = System.IO.Path.GetFullPath(e.Args[1]);
+        // Test mode "--spatial-check <file>": the Headphone Test's spatial sound check on the speaker or headset that
+        // Windows uses, under the same conditions as the program (Windows sound opened on this thread first).
+        // Read only, no window; writes one line to the file and closes.
+        if (e.Args.Length == 2 && e.Args[0] == "--spatial-check")
+        {
+            StartupUri = null;
+            Views.Shell.Start();
+            var output = Views.Shell.Audio?.GetDefaultId(Tmtys.Core.Audio.Flow.Output, Tmtys.Core.Audio.DeviceRole.Multimedia);
+            var line = output == null ? "No speaker or headset found" : Services.SpatialSound.Report(output);
+            try { System.IO.File.WriteAllText(System.IO.Path.GetFullPath(e.Args[1]), $"Take Me To Your Speaker {Tmtys.App.MainWindow.VersionString}: {line}\r\n"); }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
+            Views.Shell.Stop();
+            Shutdown();
+            return;
+        }
         // After an update: the old version is still closing. Wait for it before the single-instance check.
         Services.Updater.WaitForOldVersion(e.Args);
         // One copy at a time: the window can hide in the tray, so a second start only opens the first window.

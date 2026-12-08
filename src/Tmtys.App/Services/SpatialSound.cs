@@ -51,9 +51,9 @@ public static class SpatialSound
     private static readonly Guid ClientId = new("bbf8e066-aaaa-49be-9a4d-fd2a858ea27f");
 
     /// <summary>
-    /// True when spatial sound is on for this output device and it can make this place.
-    /// The spatial sound client lives in the multi-threaded COM apartment only: from the UI thread the cast to
-    /// ISpatialAudioClient fails ("Specified cast is not valid"). So the check runs on its own MTA thread.
+    /// True when spatial sound is on for this output device and it can make this place. Runs on its own MTA thread.
+    /// The spatial sound client cannot be passed between COM apartments (Windows has no marshaller for it), so every
+    /// object it comes from must belong to this thread: see <see cref="Open"/>.
     /// </summary>
     public static bool IsOn(string deviceId, Direction direction)
     {
@@ -75,7 +75,7 @@ public static class SpatialSound
         }
         catch (Exception ex) when (ex is not OutOfMemoryException) // own thread: an error here must never close the program
         {
-            Log.Warn("Spatial sound check: " + ex.Message);
+            Log.Warn($"Spatial sound check ({_step}): {ex.Message} (0x{ex.HResult:X8})");
             return false;
         }
     }
@@ -170,24 +170,44 @@ public static class SpatialSound
         }
     }
 
-    /// <summary>The spatial sound client of one device, or null when spatial sound is off there.</summary>
+    /// <summary>The step of the newest check, for the log line when it fails.</summary>
+    [ThreadStatic] private static string? _step;
+
+    /// <summary>
+    /// The spatial sound client of one device, or null when spatial sound is off there.
+    /// The device enumerator is made new here with its OWN wrapper (GetUniqueObjectForIUnknown). "new MMDeviceEnumerator"
+    /// gave back the wrapper that the sound library had made on the UI thread, so the calls went through the UI
+    /// apartment, and the spatial sound client could not come back to this thread ("Specified cast is not valid").
+    /// </summary>
     private static Session? Open(string deviceId)
     {
-        var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorClass();
+        _step = "device list";
+        var enumeratorClass = EnumeratorClassId;
+        var enumeratorId = EnumeratorId;
+        Marshal.ThrowExceptionForHR(CoCreateInstance(ref enumeratorClass, IntPtr.Zero, ClsctxInprocServer, ref enumeratorId, out var pointer));
+        IMMDeviceEnumerator enumerator;
+        try { enumerator = (IMMDeviceEnumerator)Marshal.GetUniqueObjectForIUnknown(pointer); }
+        finally { Marshal.Release(pointer); }
         IMMDevice? device = null;
         try
         {
+            _step = "device";
             Marshal.ThrowExceptionForHR(enumerator.GetDevice(deviceId, out device));
+            _step = "activate";
             var iid = ClientId;
             Marshal.ThrowExceptionForHR(device.Activate(ref iid, ClsctxAll, IntPtr.Zero, out var raw));
+            _step = "client";
             var client = (ISpatialAudioClient)raw;
+            _step = "stream check";
             var streamId = RenderStreamId;
             if (client.IsSpatialAudioStreamAvailable(ref streamId, IntPtr.Zero) != 0)
             {
                 Marshal.ReleaseComObject(client);
                 return null;
             }
+            _step = "places";
             Marshal.ThrowExceptionForHR(client.GetNativeStaticObjectTypeMask(out var native));
+            _step = "done";
             return new Session(client, (ObjectType)native);
         }
         finally
@@ -238,8 +258,15 @@ public static class SpatialSound
         [FieldOffset(16)] public IntPtr Data;
     }
 
-    [ComImport, Guid("BCDE0395-E52F-467C-8E3D-C4579291692E")]
-    private class MMDeviceEnumeratorClass { }
+    private const uint ClsctxInprocServer = 0x1;
+    private static readonly Guid EnumeratorClassId = new("BCDE0395-E52F-467C-8E3D-C4579291692E");
+    private static readonly Guid EnumeratorId = new("A95664D2-9614-4F35-A746-DE8DB63617E6");
+
+    [DllImport("ole32.dll")]
+    private static extern int CoCreateInstance(ref Guid clsid, IntPtr outer, uint context, ref Guid iid, out IntPtr instance);
+
+    /// <summary>The spatial sound check for the "--spatial-check" test mode: one line per place, read only.</summary>
+    public static string Report(string deviceId) => string.Join("; ", Enum.GetValues<Direction>().Select(d => $"{d} {(IsOn(deviceId, d) ? "on" : "off")}"));
 
     [ComImport, Guid("A95664D2-9614-4F35-A746-DE8DB63617E6"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
     private interface IMMDeviceEnumerator

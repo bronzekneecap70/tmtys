@@ -1,5 +1,9 @@
 # Change log
 
+## 1.1.2
+
+- Fix: the Headphone Test uses Windows spatial sound again when it is on (real 3D places). The check failed with "Specified cast is not valid" and always fell back to the stereo estimate.
+
 ## 1.1.1
 
 - Fix: the "Unplugged" note no longer comes up when you click Turn off (or Undo) in the program. Nothing was unplugged then.
