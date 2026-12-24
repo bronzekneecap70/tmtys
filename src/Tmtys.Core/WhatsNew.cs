@@ -9,6 +9,10 @@ public static class WhatsNew
     /// <summary>The notes for each version, newest first. Keep them short: one line per change.</summary>
     public static readonly (string Version, string[] Lines)[] Notes =
     {
+        ("1.1.4", new[]
+        {
+            "Now built on .NET 10, Microsoft's current long-term version, so it gets Windows security fixes again (support for .NET 8 ended in November 2026).",
+        }),
         ("1.1.3", new[]
         {
             "\"Start with Windows\" starts me hidden in the tray again, as it should. Before, my window opened.",

@@ -1,5 +1,9 @@
 # Change log
 
+## 1.1.4
+
+- Now built on .NET 10, Microsoft's current long-term version, so it gets Windows security fixes again (support for .NET 8 ended in November 2026).
+
 ## 1.1.3
 
 - Fix: "Start with Windows" starts the program hidden in the tray again. Before, the window opened.
