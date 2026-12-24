@@ -66,7 +66,7 @@ public partial class App : Application
         ApplyTheme();
         SystemEvents.UserPreferenceChanged += (_, args) =>
         {
-            if (args.Category == UserPreferenceCategory.General && Settings.EffectiveTheme == ThemeMode.System)
+            if (args.Category == UserPreferenceCategory.General && Settings.EffectiveTheme == Tmtys.Core.ThemeMode.System)
                 Current.Dispatcher.BeginInvoke(ApplyTheme);
         };
 
@@ -151,18 +151,18 @@ public partial class App : Application
     }
 
     /// <summary>Changes the colors for the layout screenshots only. Nothing is saved.</summary>
-    public static void PreviewTheme(ThemeMode mode)
+    public static void PreviewTheme(Tmtys.Core.ThemeMode mode)
     {
         Settings.Theme = mode;
         ApplyTheme();
     }
 
     /// <summary>Sets the theme choice and saves it on this PC.</summary>
-    public static void SetTheme(ThemeMode mode)
+    public static void SetTheme(Tmtys.Core.ThemeMode mode)
     {
         Services.Log.Info("Theme: " + mode);
         Settings.Theme = mode;
-        Settings.DarkMode = mode == ThemeMode.Dark;
+        Settings.DarkMode = mode == Tmtys.Core.ThemeMode.Dark;
         ApplyTheme();
         SaveSettings();
     }

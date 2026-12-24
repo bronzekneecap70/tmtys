@@ -42,7 +42,7 @@ public partial class MainWindow
             .Append(("Settings", () => OnSettings(this, new RoutedEventArgs())))
             .ToList();
 
-        foreach (var theme in new[] { ThemeMode.Dark, ThemeMode.Light })
+        foreach (var theme in new[] { Tmtys.Core.ThemeMode.Dark, Tmtys.Core.ThemeMode.Light })
         {
             App.PreviewTheme(theme);
             foreach (var (sizeName, w, h) in ShotSizes)
@@ -69,7 +69,7 @@ public partial class MainWindow
         root.Width = ShotSizes[0].Width;
         root.Height = ShotSizes[0].Height;
         pages[0].Item2();
-        foreach (var theme in new[] { ThemeMode.Light, ThemeMode.Dark })
+        foreach (var theme in new[] { Tmtys.Core.ThemeMode.Light, Tmtys.Core.ThemeMode.Dark })
         {
             App.PreviewTheme(theme);
             foreach (var holiday in Enum.GetValues<Holiday>().Where(h => h != Holiday.None))
@@ -89,7 +89,7 @@ public partial class MainWindow
         HolidayCostume.Preview(null);
 
         // Every Settings tab, and the corner cards (new device card, mute sign), normal window, both themes.
-        foreach (var theme in new[] { ThemeMode.Light, ThemeMode.Dark })
+        foreach (var theme in new[] { Tmtys.Core.ThemeMode.Light, Tmtys.Core.ThemeMode.Dark })
         {
             App.PreviewTheme(theme);
             var t = theme.ToString().ToLowerInvariant();

@@ -238,7 +238,7 @@ Another program may use the same key. Settings > Mute Key and Tray shows this, a
 
 ## 🧪 Build it yourself (developers)
 
-Windows, .NET 8 SDK, Python 3 with Pillow:
+Windows, .NET 10 SDK, Python 3 with Pillow:
 
 ```
 python assets/make_art.py

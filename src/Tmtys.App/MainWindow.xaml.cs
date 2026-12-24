@@ -623,7 +623,7 @@ public partial class MainWindow : Window
         if (_settingsTheme == null) return;
         var mode = App.Settings.EffectiveTheme;
         _settingsTheme.Children.Clear();
-        foreach (var m in Enum.GetValues<ThemeMode>())
+        foreach (var m in Enum.GetValues<Tmtys.Core.ThemeMode>())
         {
             var choice = m;
             _settingsTheme.Children.Add(Ui.Button(AppSettings.Label(m), (_, _) => App.SetTheme(choice), main: m == mode,
